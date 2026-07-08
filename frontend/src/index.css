@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
+
+/* ── Tailwind v4 Theme Tokens ──────────────────────────────────────────────── */
+@theme {
+  --font-family-sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+  /* sail.* color palette */
+  --color-sail-navy:       #002B49;
+  --color-sail-navy-600:   #003d6b;
+  --color-sail-navy-700:   #002340;
+  --color-sail-red:        #C8102E;
+  --color-sail-red-400:    #e8192e;
+  --color-sail-gold:       #F0A500;
+  --color-sail-sky:        #E5F1F6;
+  --color-sail-bg:         #f0f4f8;
+  --color-sail-surface:    #ffffff;
+  --color-sail-border:     #e2e8f0;
+  --color-sail-text:       #1e293b;
+  --color-sail-muted:      #64748b;
+
+  /* Aliases used throughout components (sail-dark, sail-accent, sail-light) */
+  --color-sail-dark:       #0f172a;
+  --color-sail-accent:     #C8102E;
+  --color-sail-light:      #EFF6FF;
+
+  /* Border radius */
+  --radius-xl:  12px;
+  --radius-2xl: 16px;
+
+  /* Box shadows */
+  --shadow-card:       0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.06);
+  --shadow-card-hover: 0 4px 16px rgba(0,0,0,.1);
+  --shadow-modal:      0 12px 40px rgba(0,0,0,.14);
+
+  /* Animations */
+  --animate-fade-in:   fadeIn .2s ease;
+  --animate-slide-up:  slideUp .25s ease;
+  --animate-spin-slow: spin 1.5s linear infinite;
+}
+
+/* ── Keyframes ──────────────────────────────────────────────────────────────── */
+@keyframes fadeIn  { from { opacity: 0; }              to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+/* ── Design Tokens (CSS vars for non-Tailwind use) ──────────────────────────── */
+:root {
+  --sail-navy:       #002B49;
+  --sail-navy-light: #003d6b;
+  --sail-red:        #C8102E;
+  --sail-red-light:  #e8192e;
+  --sail-gold:       #F0A500;
+  --sail-sky:        #E5F1F6;
+  --sail-bg:         #f0f4f8;
+  --sail-surface:    #ffffff;
+  --sail-border:     #e2e8f0;
+  --sail-text:       #1e293b;
+  --sail-muted:      #64748b;
+  --sidebar-width:   260px;
+  --topbar-height:   64px;
+  --transition:      all .2s ease;
+}
+
+/* ── Base Reset ─────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: var(--sail-bg);
+  color: var(--sail-text);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Scrollbar ──────────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #f1f5f9; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* ── Typography ─────────────────────────────────────────────────────────────── */
+h1, h2, h3, h4, h5, h6 {
+  font-weight: 700; line-height: 1.3;
+  color: var(--sail-navy); margin: 0 0 .5rem;
+}
+p { margin: 0 0 1rem; }
+a { color: var(--sail-navy); text-decoration: none; }
+a:hover { color: var(--sail-red); }
+
+/* ── Loading Spinner ────────────────────────────────────────────────────────── */
+.spinner {
+  width: 40px; height: 40px;
+  border: 3px solid #e2e8f0;
+  border-top-color: var(--sail-navy);
+  border-radius: 50%;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Utility ────────────────────────────────────────────────────────────────── */
+.divider { height: 1px; background: var(--sail-border); margin: 1.5rem 0; }
