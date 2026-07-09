@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import SailLogo from '../components/SailLogo'; = () => {
+import SailLogo from '../components/SailLogo';
+
+const RegisterGuide = () => {
   const { registerGuide } = useAuth();
   const navigate = useNavigate();
 
