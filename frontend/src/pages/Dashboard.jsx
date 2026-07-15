@@ -13,6 +13,7 @@ const Dashboard = () => {
   const [inputNum, setInputNum] = useState('');
   const [selectVal, setSelectVal] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [selectedAppIds, setSelectedAppIds] = useState([]); // College shortlist selection
 
   // Fetch dashboards summary based on role
   const fetchDashboardData = async () => {
@@ -104,8 +105,20 @@ const Dashboard = () => {
           allProjects: allProjsRes.data
         });
       } else if (role === 'College Placement Cell') {
-        const collegeRes = await api.get('/colleges/me');
-        setData({ college: collegeRes.data });
+        try {
+          const [collegeRes, studentsRes] = await Promise.all([
+            api.get('/colleges/me'),
+            api.get('/colleges/my-students')
+          ]);
+          setData({ college: collegeRes.data, students: studentsRes.data });
+        } catch (collegeErr) {
+          // 404 = college not yet created/linked by admin — show pending state
+          if (collegeErr.response?.status === 404) {
+            setData({ college: null, students: [] });
+          } else {
+            throw collegeErr;
+          }
+        }
       }
     } catch (err) {
       console.error(err);
@@ -337,28 +350,24 @@ const Dashboard = () => {
     );
   };
 
-  // --- SUB-DASHBOARD: COLLEGE PLACE CELL ---
+  // --- SUB-DASHBOARD: COLLEGE PLACEMENT CELL ---
   const renderCollegeDashboard = () => {
     const college = data?.college;
+    const students = data?.students || [];
 
     const handleUploadLetter = async (e) => {
       e.preventDefault();
       setError('');
       setSuccessMsg('');
       const authFile = document.getElementById('college_auth_file');
-      
       if (!authFile.files[0]) {
         setError("Please select a signed authorization PDF/image first.");
         return;
       }
-
       const form = new FormData();
       form.append('auth_doc', authFile.files[0]);
-
       try {
-        await api.post('/colleges/documents', form, {
-          headers: { 'Content-Type': 'multipart/form-data' }
-        });
+        await api.post('/colleges/documents', form, { headers: { 'Content-Type': 'multipart/form-data' } });
         setSuccessMsg("Verification document uploaded successfully!");
         fetchDashboardData();
       } catch (err) {
@@ -371,57 +380,212 @@ const Dashboard = () => {
       setError('');
       setSuccessMsg('');
       const emailsList = inputText.split(',').map(em => em.trim()).filter(em => em);
-      
       if (emailsList.length === 0) {
         setError("Please enter at least one valid student email address.");
         return;
       }
-
       try {
         await api.post('/colleges/students/submit', emailsList);
-        setSuccessMsg(`Successfully uploaded list of ${emailsList.length} student emails.`);
+        setSuccessMsg(`Successfully authorized ${emailsList.length} student email(s).`);
         setInputText('');
+        fetchDashboardData();
       } catch (err) {
         setError(err.response?.data?.detail || "Email list submission failed.");
       }
     };
 
+    const handleToggleStudent = (appId) => {
+      setSelectedAppIds(prev =>
+        prev.includes(appId)
+          ? prev.filter(id => id !== appId)
+          : prev.length < 15 ? [...prev, appId] : prev
+      );
+    };
+
+    const handleForwardShortlist = async () => {
+      setError('');
+      setSuccessMsg('');
+      if (selectedAppIds.length === 0) {
+        setError("Please select at least 1 student to forward.");
+        return;
+      }
+      try {
+        const res = await api.post('/colleges/forward-shortlist', selectedAppIds);
+        setSuccessMsg(res.data.detail);
+        setSelectedAppIds([]);
+        fetchDashboardData();
+      } catch (err) {
+        setError(err.response?.data?.detail || "Failed to forward shortlist.");
+      }
+    };
+
+    const statusColor = (status) => {
+      const map = {
+        'Draft': 'bg-slate-100 text-slate-600',
+        'Submitted': 'bg-blue-100 text-blue-700',
+        'Under Review': 'bg-amber-100 text-amber-700',
+        'Shortlisted': 'bg-purple-100 text-purple-700',
+        'Interview Scheduled': 'bg-indigo-100 text-indigo-700',
+        'Selected': 'bg-teal-100 text-teal-700',
+        'Offer Sent': 'bg-green-100 text-green-700',
+        'Offer Accepted': 'bg-emerald-100 text-emerald-700',
+        'Rejected': 'bg-red-100 text-red-600',
+        'No Application': 'bg-slate-100 text-slate-400',
+      };
+      return map[status] || 'bg-slate-100 text-slate-600';
+    };
+
+    // College record not yet linked — show waiting state
+    if (!college) {
+      return (
+        <div className="p-8 bg-amber-50 border border-amber-200 rounded-2xl text-center space-y-3">
+          <p className="text-2xl">⏳</p>
+          <h3 className="text-sm font-bold text-amber-800">College Profile Pending Admin Setup</h3>
+          <p className="text-xs text-amber-700 max-w-md mx-auto">
+            Your account has been created, but an Admin MTI/SDTD has not yet linked your institution's college profile.
+            Please contact the SAIL Training Division to complete the setup.
+          </p>
+        </div>
+      );
+    }
+
+    const alreadyForwarded = students.filter(s => s.verified_by_college);
+
     return (
       <div className="space-y-6">
-        {successMsg && (
-          <div className="p-4 bg-teal-100 text-teal-800 rounded-xl text-xs font-semibold">{successMsg}</div>
-        )}
+        {successMsg && <div className="p-4 bg-teal-100 text-teal-800 rounded-xl text-xs font-semibold">{successMsg}</div>}
+        {error && <div className="p-4 bg-red-100 text-red-700 rounded-xl text-xs font-semibold">{error}<button className="ml-3 underline" onClick={() => setError('')}>Dismiss</button></div>}
 
-        <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-3">College Credentials</h3>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-            <div><p className="text-slate-400">College Name</p><p className="font-bold text-slate-800">{college?.name}</p></div>
-            <div><p className="text-slate-400">NIRF Category</p><p className="font-bold text-slate-800">{college?.category} (Rank #{college?.nirf_rank})</p></div>
-            <div><p className="text-slate-400">Verification status</p><p className={`font-bold ${college?.is_verified ? 'text-teal-600' : 'text-red-500'}`}>{college?.is_verified ? 'VERIFIED' : 'PENDING REVIEW'}</p></div>
-            <div><p className="text-slate-400">TPO Officer</p><p className="font-bold text-slate-800">{college?.placement_officer_name}</p></div>
+        {/* College info header */}
+        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-bold tracking-widest text-slate-400 uppercase">College Profile</p>
+            <h2 className="text-base font-extrabold text-slate-800 mt-0.5">{college.name}</h2>
+            <p className="text-xs text-slate-500 mt-1">{college.category} · NIRF Rank #{college.nirf_rank} · TPO: {college.placement_officer_name}</p>
           </div>
+          <span className={`px-3 py-1.5 rounded-full text-[10px] font-bold tracking-wide ${
+            college.is_verified ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700'
+          }`}>
+            {college.is_verified ? '✔ VERIFIED' : '⏳ PENDING VERIFICATION'}
+          </span>
         </div>
 
+        {/* ── STUDENT ROSTER ─────────────────────────────────────────── */}
+        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
+            <div>
+              <h3 className="text-sm font-bold text-slate-700">Registered Students</h3>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {students.length} student{students.length !== 1 ? 's' : ''} registered · {selectedAppIds.length}/15 selected for shortlist
+              </p>
+            </div>
+            <button
+              onClick={handleForwardShortlist}
+              disabled={selectedAppIds.length === 0}
+              className="px-5 py-2 bg-sail-accent hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl text-xs shadow-sm transition duration-150 cursor-pointer disabled:cursor-not-allowed"
+            >
+              Forward {selectedAppIds.length > 0 ? `(${selectedAppIds.length})` : ''} to SAIL →
+            </button>
+          </div>
+
+          {students.length === 0 ? (
+            <div className="p-10 text-center text-xs text-slate-400">
+              No students have registered under your college yet.
+              <br />Use the "Authorize Student Emails" section below to pre-authorize them.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="bg-slate-50 text-slate-400 uppercase text-[10px] tracking-wide">
+                    <th className="px-4 py-3 text-left w-10">#</th>
+                    <th className="px-4 py-3 text-left">Student</th>
+                    <th className="px-4 py-3 text-left">Enroll No.</th>
+                    <th className="px-4 py-3 text-left">Branch / Discipline</th>
+                    <th className="px-4 py-3 text-center">CGPA</th>
+                    <th className="px-4 py-3 text-center">Application Status</th>
+                    <th className="px-4 py-3 text-center">Forwarded</th>
+                    <th className="px-4 py-3 text-center">Select</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {students.map((s, idx) => {
+                    const hasApp = !!s.application_id;
+                    const isSelected = selectedAppIds.includes(s.application_id);
+                    const canSelect = hasApp && !['Rejected', 'No Application'].includes(s.application_status);
+                    return (
+                      <tr key={s.id} className={`transition-colors ${
+                        isSelected ? 'bg-red-50' : 'hover:bg-slate-50'
+                      }`}>
+                        <td className="px-4 py-3 text-slate-400">{idx + 1}</td>
+                        <td className="px-4 py-3">
+                          <p className="font-semibold text-slate-800">{s.first_name} {s.last_name}</p>
+                          <p className="text-slate-400">{s.email}</p>
+                        </td>
+                        <td className="px-4 py-3 text-slate-600 font-mono">{s.enrollment_no}</td>
+                        <td className="px-4 py-3 text-slate-600">{s.branch}<br /><span className="text-[10px] text-slate-400">{s.discipline}</span></td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={`font-bold ${
+                            s.cgpa >= 8.5 ? 'text-teal-600' : s.cgpa >= 7 ? 'text-blue-600' : 'text-amber-600'
+                          }`}>{s.cgpa.toFixed(2)}</span>
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          <span className={`px-2 py-1 rounded-full text-[10px] font-semibold ${statusColor(s.application_status)}`}>
+                            {s.application_status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          {s.verified_by_college
+                            ? <span className="text-teal-600 font-bold">✔</span>
+                            : <span className="text-slate-300">—</span>}
+                        </td>
+                        <td className="px-4 py-3 text-center">
+                          {canSelect ? (
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => handleToggleStudent(s.application_id)}
+                              disabled={!isSelected && selectedAppIds.length >= 15}
+                              className="w-4 h-4 accent-red-600 cursor-pointer"
+                            />
+                          ) : (
+                            <span className="text-[10px] text-slate-300">N/A</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {alreadyForwarded.length > 0 && (
+            <div className="px-6 py-3 bg-teal-50 border-t border-teal-100 text-[11px] text-teal-700">
+              ✔ <strong>{alreadyForwarded.length}</strong> student(s) already forwarded to SAIL in the current cycle.
+            </div>
+          )}
+        </div>
+
+        {/* ── BOTTOM UTILITIES ───────────────────────────────────────── */}
         <div className="grid md:grid-cols-2 gap-6">
           {/* Upload Authorization Letter */}
           <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
-            <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-3">Upload signed authorization letter</h3>
-            <p className="text-xs text-slate-500 mb-4">Upload stamped / signed placement authority document for admin lookup verification.</p>
-            
-            <form onSubmit={handleUploadLetter} className="space-y-4">
+            <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-2">Upload Authorization Letter</h3>
+            <p className="text-xs text-slate-500 mb-4">Stamped / signed document for admin verification.</p>
+            <form onSubmit={handleUploadLetter} className="space-y-3">
               <input type="file" required id="college_auth_file" className="w-full text-xs" />
               <button type="submit" className="w-full py-2.5 bg-sail-dark hover:bg-slate-800 text-white font-bold rounded-xl text-xs cursor-pointer">
-                Submit File Verification
+                Submit for Verification
               </button>
             </form>
           </div>
 
-          {/* Submit eligible students list */}
+          {/* Pre-authorize student emails */}
           <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
-            <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-3">Submit eligible student emails</h3>
-            <p className="text-xs text-slate-500 mb-4">Submit comma-separated list of student emails who are allowed to register under your college.</p>
-            
-            <form onSubmit={handleSubmitList} className="space-y-4">
+            <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-2">Authorize Student Emails</h3>
+            <p className="text-xs text-slate-500 mb-4">Comma-separated emails allowed to register under your college.</p>
+            <form onSubmit={handleSubmitList} className="space-y-3">
               <textarea
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
@@ -429,7 +593,7 @@ const Dashboard = () => {
                 className="w-full h-20 p-2.5 border border-slate-200 rounded-lg text-xs focus:outline-none"
               />
               <button type="submit" className="w-full py-2.5 bg-sail-accent hover:bg-red-700 text-white font-bold rounded-xl text-xs cursor-pointer">
-                Authorize Student list
+                Authorize Emails
               </button>
             </form>
           </div>

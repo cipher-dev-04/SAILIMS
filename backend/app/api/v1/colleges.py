@@ -26,6 +26,85 @@ def get_my_college(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="College record not found")
     return college
 
+@router.get("/my-students")
+def get_my_college_students(
+    db: Session = Depends(deps.get_db),
+    current_user: models.User = Depends(deps.RoleChecker(["College Placement Cell"]))
+):
+    """Returns all students registered under the placement cell's college."""
+    college = db.query(models.College).filter(
+        models.College.placement_officer_email == current_user.email,
+        models.College.is_deleted == False
+    ).first()
+    if not college:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="College record not found")
+
+    students = db.query(models.Student).filter(
+        models.Student.college_id == college.id
+    ).all()
+
+    result = []
+    for s in students:
+        # Get most recent non-rejected application
+        active_app = next(
+            (a for a in s.applications if a.status not in ["Rejected", "Completed", "Offer Rejected"]),
+            s.applications[0] if s.applications else None
+        )
+        result.append({
+            "id": s.id,
+            "enrollment_no": s.enrollment_no,
+            "branch": s.branch,
+            "discipline": s.discipline,
+            "cgpa": float(s.cgpa),
+            "mobile": s.mobile,
+            "is_verified": s.is_verified,
+            "first_name": s.user.first_name,
+            "last_name": s.user.last_name,
+            "email": s.user.email,
+            "application_id": active_app.id if active_app else None,
+            "application_status": active_app.status if active_app else "No Application",
+            "verified_by_college": active_app.verified_by_college if active_app else False,
+            "created_at": s.created_at.isoformat(),
+        })
+    return result
+
+@router.post("/forward-shortlist", status_code=status.HTTP_200_OK)
+def forward_shortlist(
+    application_ids: List[int],
+    db: Session = Depends(deps.get_db),
+    current_user: models.User = Depends(deps.RoleChecker(["College Placement Cell"]))
+):
+    """Mark selected applications as college-verified (shortlisted). Max 15."""
+    if len(application_ids) > 15:
+        raise HTTPException(status_code=400, detail="Cannot forward more than 15 students.")
+    if len(application_ids) == 0:
+        raise HTTPException(status_code=400, detail="Select at least 1 student to forward.")
+
+    college = db.query(models.College).filter(
+        models.College.placement_officer_email == current_user.email,
+        models.College.is_deleted == False
+    ).first()
+    if not college:
+        raise HTTPException(status_code=404, detail="College not found")
+
+    # Reset all previous verifications for this college first
+    db.query(models.Application).filter(
+        models.Application.student_id.in_(
+            db.query(models.Student.id).filter(models.Student.college_id == college.id)
+        )
+    ).update({"verified_by_college": False}, synchronize_session=False)
+
+    # Mark the chosen ones
+    updated = db.query(models.Application).filter(
+        models.Application.id.in_(application_ids)
+    ).update({"verified_by_college": True}, synchronize_session=False)
+
+    db.commit()
+    log_action(db, "FORWARD_SHORTLIST", "applications", college.id, current_user.id,
+               new_values={"application_ids": application_ids, "count": updated})
+    return {"detail": f"Successfully forwarded {updated} student(s) to SAIL for review."}
+
+
 # Public search — no auth needed, used by student registration form
 @router.get("/search")
 def search_colleges(
