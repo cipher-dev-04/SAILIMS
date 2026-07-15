@@ -8,9 +8,6 @@ import Layout from './components/Layout';
 import LandingPage from './pages/LandingPage';
 import Login from './pages/Login';
 import RegisterStudent from './pages/RegisterStudent';
-import RegisterCollege from './pages/RegisterCollege';
-import RegisterGuide from './pages/RegisterGuide';
-import RegisterCommittee from './pages/RegisterCommittee';
 import Unauthorized from './pages/Unauthorized';
 
 // Dashboard (role-based overview)
@@ -79,9 +76,6 @@ const App = () => {
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<PublicOnlyRoute><Login /></PublicOnlyRoute>} />
           <Route path="/register-student" element={<PublicOnlyRoute><RegisterStudent /></PublicOnlyRoute>} />
-          <Route path="/register-college" element={<PublicOnlyRoute><RegisterCollege /></PublicOnlyRoute>} />
-          <Route path="/register-guide" element={<PublicOnlyRoute><RegisterGuide /></PublicOnlyRoute>} />
-          <Route path="/register-committee" element={<PublicOnlyRoute><RegisterCommittee /></PublicOnlyRoute>} />
 
           {/* ─── Dashboard (all roles) ──────────────────────────── */}
           <Route path="/dashboard" element={
@@ -121,7 +115,7 @@ const App = () => {
             <Protected roles={['Admin MTI', 'Admin SDTD', 'Super Admin']}><SuperAdminUsers /></Protected>
           } />
           <Route path="/admin/audit-logs" element={
-            <Protected roles={['Admin MTI', 'Admin SDTD', 'Super Admin']}><SuperAdminAuditLogs /></Protected>
+            <Protected roles={['Super Admin']}><SuperAdminAuditLogs /></Protected>
           } />
 
           {/* ─── Director Personnel Routes ───────────────────── */}

@@ -448,10 +448,60 @@ def create_user(
     if not role:
         raise HTTPException(status_code=404, detail="Role not found")
 
-    # Admin MTI/SDTD can only create Plant HRD accounts
+    # Admin MTI/SDTD can only create permitted accounts
     if current_user.role.name in ["Admin MTI", "Admin SDTD"]:
-        if role.name not in ["Plant/Unit HRD", "Selection Committee"]:
-            raise HTTPException(status_code=403, detail="Admins can only create HRD or Committee accounts.")
+        if role.name not in ["Plant/Unit HRD", "Selection Committee", "College Placement Cell", "Project Guide"]:
+            raise HTTPException(status_code=403, detail="Admins can only create HRD, Committee, College, or Guide accounts.")
+
+    # Validation for Project Guide
+    if role.name == "Project Guide":
+        if not all([user_in.employee_id, user_in.designation, user_in.grade, user_in.plant_id, user_in.department]):
+            raise HTTPException(
+                status_code=400,
+                detail="Guide profile fields (employee_id, designation, grade, plant_id, department) are mandatory."
+            )
+        # Verify employee_id unique
+        existing_guide = db.query(models.Guide).filter(models.Guide.employee_id == user_in.employee_id).first()
+        if existing_guide:
+            raise HTTPException(status_code=400, detail="Employee ID already registered")
+
+        # Grade validation: E7+
+        grade_str = user_in.grade.upper().strip()
+        is_eligible = False
+        try:
+            if grade_str.startswith("E"):
+                grade_num = int(grade_str[1:])
+                if grade_num >= 7:
+                    is_eligible = True
+            elif grade_str.startswith("F"):
+                is_eligible = True
+        except (ValueError, IndexError):
+            is_eligible = False
+            
+        if not is_eligible:
+            raise HTTPException(status_code=400, detail="Project Guide must be of Grade E7 or above.")
+
+    # Validation for College Placement Cell
+    if role.name == "College Placement Cell":
+        if not all([user_in.college_name, user_in.category, user_in.nirf_rank is not None]):
+            raise HTTPException(
+                status_code=400,
+                detail="College profile fields (college_name, category, nirf_rank) are mandatory."
+            )
+        # Verify college name unique
+        existing_col = db.query(models.College).filter(models.College.name == user_in.college_name).first()
+        if existing_col:
+            raise HTTPException(status_code=400, detail="College name already registered")
+
+        # Category/rank validation
+        is_eligible = False
+        if user_in.category in ["IIT", "IIM"]:
+            is_eligible = True
+        elif user_in.category == "Top 50 NIRF" and user_in.nirf_rank <= 50:
+            is_eligible = True
+            
+        if not is_eligible:
+            raise HTTPException(status_code=400, detail="Only IIT, IIM, and Top 50 NIRF ranked colleges are eligible.")
 
     new_user = models.User(
         email=user_in.email,
@@ -465,17 +515,30 @@ def create_user(
     db.commit()
     db.refresh(new_user)
 
-    # Create Guide profile if needed
-    if role.name == "Project Guide" and user_in.employee_id and user_in.plant_id:
-        guide = models.Guide(
+    # Create Guide profile if Guide role
+    if role.name == "Project Guide":
+        guide_profile = models.Guide(
             user_id=new_user.id,
             employee_id=user_in.employee_id,
-            designation=user_in.designation or "Engineer",
-            grade=(user_in.grade or "E7").upper(),
+            designation=user_in.designation,
+            grade=user_in.grade.upper().strip(),
             plant_id=user_in.plant_id,
-            department=user_in.department or "Engineering"
+            department=user_in.department
         )
-        db.add(guide)
+        db.add(guide_profile)
+        db.commit()
+
+    # Create College profile if College Placement Cell role
+    if role.name == "College Placement Cell":
+        college_profile = models.College(
+            name=user_in.college_name,
+            category=user_in.category,
+            nirf_rank=user_in.nirf_rank,
+            placement_officer_name=f"{user_in.first_name} {user_in.last_name}",
+            placement_officer_email=user_in.email,
+            is_verified=True # Admin created, so verified immediately
+        )
+        db.add(college_profile)
         db.commit()
 
     log_action(db, "CREATE_USER", "users", new_user.id, current_user.id,
@@ -657,7 +720,7 @@ def admin_reset_password(
 @router.get("/admin/audit-logs", response_model=list)
 def get_super_admin_audit_logs(
     db: Session = Depends(deps.get_db),
-    current_user: models.User = Depends(deps.RoleChecker(["Super Admin", "Admin MTI", "Admin SDTD"]))
+    current_user: models.User = Depends(deps.RoleChecker(["Super Admin"]))
 ):
     logs = db.query(models.AuditLog).order_by(models.AuditLog.created_at.desc()).limit(100).all()
     return [
@@ -680,7 +743,7 @@ def get_super_admin_audit_logs(
 def get_audit_logs(
     limit: int = 200,
     db: Session = Depends(deps.get_db),
-    current_user: models.User = Depends(deps.RoleChecker(["Admin MTI", "Admin SDTD", "Super Admin"]))
+    current_user: models.User = Depends(deps.RoleChecker(["Super Admin"]))
 ):
     logs = db.query(models.AuditLog).order_by(models.AuditLog.created_at.desc()).limit(limit).all()
     return [

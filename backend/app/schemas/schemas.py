@@ -417,6 +417,9 @@ class SuperAdminUserCreate(BaseModel):
     grade: Optional[str] = None
     plant_id: Optional[int] = None
     department: Optional[str] = None
+    college_name: Optional[str] = None
+    category: Optional[str] = None
+    nirf_rank: Optional[int] = None
 
 # ─── STUDENT VERIFICATION ─────────────────────────────────────────────────────
 class StudentVerificationCreate(BaseModel):

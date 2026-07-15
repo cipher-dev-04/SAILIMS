@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import SailLogo from '../components/SailLogo';
+import api from '../services/api';
 
 // Eye icon components
 const EyeOpen = () => (
@@ -28,12 +29,12 @@ const PasswordInput = ({ name, value, onChange, placeholder }) => {
         value={value}
         onChange={onChange}
         placeholder={placeholder}
-        className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600 pr-10"
+        className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition pr-10"
       />
       <button
         type="button"
         onClick={() => setShow(s => !s)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] transition-colors cursor-pointer"
         tabIndex={-1}
       >
         {show ? <EyeClosed /> : <EyeOpen />}
@@ -45,6 +46,9 @@ const PasswordInput = ({ name, value, onChange, placeholder }) => {
 const RegisterStudent = () => {
   const { registerStudent } = useAuth();
   const navigate = useNavigate();
+
+  // Multi-step state: 1 = Personal Details, 2 = Academic Info
+  const [step, setStep] = useState(1);
 
   const [formData, setFormData] = useState({
     first_name: '', last_name: '', email: '',
@@ -86,12 +90,34 @@ const RegisterStudent = () => {
     setCollegeResults([]);
   };
 
+  // Move to step 2 after validation
+  const handleNextStep = () => {
+    setError('');
+    const { first_name, last_name, email, mobile, password, confirm_password } = formData;
+    if (!first_name || !last_name || !email || !mobile || !password || !confirm_password) {
+      setError('Please fill in all personal details.');
+      return;
+    }
+    if (password !== confirm_password) {
+      setError('Passwords do not match.');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long.');
+      return;
+    }
+    setStep(2);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(''); setSuccess('');
-    if (formData.password !== formData.confirm_password) { setError('Passwords do not match.'); return; }
-    if (parseFloat(formData.cgpa) < 0 || parseFloat(formData.cgpa) > 10) { setError('CGPA must be between 0.00 and 10.00.'); return; }
-    if (!formData.college_id) { setError('Please select your college from the suggestions.'); return; }
+
+    const { college_id, enrollment_no, branch, discipline, cgpa } = formData;
+    if (!college_id) { setError('Please select your college from the suggestions.'); return; }
+    if (!enrollment_no || !branch || !discipline || !cgpa) { setError('Please fill in all academic fields.'); return; }
+    if (parseFloat(cgpa) < 0 || parseFloat(cgpa) > 10) { setError('CGPA must be between 0.00 and 10.00.'); return; }
+
     setLoading(true);
     try {
       await registerStudent({
@@ -113,26 +139,27 @@ const RegisterStudent = () => {
     e.preventDefault();
     setResetMsg(''); setResetLoading(true);
     try {
-      // Simple flow — in real system this would send email; here we just confirm the email exists
       await api.post('/auth/forgot-password', { email: resetEmail });
       setResetMsg('If this email is registered, a reset link has been sent.');
     } catch {
-      // Always show generic message for security
       setResetMsg('If this email is registered, a reset link has been sent.');
     } finally { setResetLoading(false); }
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center p-6 font-sans">
+    <div className="min-h-screen bg-gradient-to-br from-[#F8FAFC] via-[#EEF5FF] to-[#FFFFFF] flex flex-col items-center justify-center p-6 font-sans relative overflow-hidden">
+      {/* Background blobs */}
+      <div className="absolute top-[-10%] left-[-10%] w-[500px] h-[500px] rounded-full bg-gradient-to-br from-[#2563EB]/5 to-[#06B6D4]/5 blur-[100px] pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full bg-gradient-to-bl from-[#DC2626]/3 to-[#2563EB]/3 blur-[100px] pointer-events-none" />
 
       {/* Reset password modal */}
       {showReset && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl p-8 w-full max-w-sm shadow-2xl">
-            <h3 className="font-bold text-white text-lg mb-1">Reset Password</h3>
-            <p className="text-xs text-slate-400 mb-5">Enter your registered email. We'll send reset instructions.</p>
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fadeIn">
+          <div className="bg-white border border-[#E2E8F0] rounded-[20px] p-8 w-full max-w-sm shadow-[0_20px_50px_rgba(15,23,42,0.08)] animate-slideUp">
+            <h3 className="font-bold text-[#0F172A] text-lg mb-1">Reset Password</h3>
+            <p className="text-xs text-[#64748B] mb-5">Enter your registered email. We'll send reset instructions.</p>
             {resetMsg ? (
-              <div className="p-3 bg-teal-500/10 border border-teal-500/20 rounded-xl text-xs text-teal-400 font-medium mb-4">
+              <div className="p-3.5 bg-[#06B6D4]/5 border border-[#06B6D4]/15 rounded-xl text-xs text-[#0891B2] font-semibold mb-4 animate-fadeIn">
                 {resetMsg}
               </div>
             ) : null}
@@ -141,156 +168,227 @@ const RegisterStudent = () => {
                 type="email" required value={resetEmail}
                 onChange={e => setResetEmail(e.target.value)}
                 placeholder="your.email@college.edu.in"
-                className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600"
+                className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-xs focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition"
               />
               <button type="submit" disabled={resetLoading}
-                className="w-full py-2.5 bg-sail-accent hover:bg-red-700 text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50">
+                className="w-full py-3 bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold rounded-xl text-xs cursor-pointer disabled:opacity-50 transition duration-200">
                 {resetLoading ? 'Sending...' : 'Send Reset Instructions'}
               </button>
             </form>
             <button onClick={() => { setShowReset(false); setResetMsg(''); setResetEmail(''); }}
-              className="mt-4 w-full py-2 text-xs text-slate-400 hover:text-white cursor-pointer">
+              className="mt-4 w-full py-2 text-xs text-[#64748B] hover:text-[#0F172A] hover:underline cursor-pointer font-medium">
               Cancel
             </button>
           </div>
         </div>
       )}
 
-      <div className="w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-2xl my-8">
-
-        <div className="text-center mb-8">
-          <div className="flex justify-center mb-4"><SailLogo size="lg" dark /></div>
-          <h2 className="text-3xl font-extrabold text-white mt-1">Join SAIL Internship Program</h2>
-          <p className="text-xs text-slate-400 mt-2">Open to students from IIT, IIM, and Top 50 NIRF ranked institutions.</p>
+      <div className="w-full max-w-2xl bg-white border border-[#E2E8F0] rounded-[20px] p-10 shadow-[0_15px_45px_rgba(15,23,42,0.04)] my-8 relative z-10 animate-fadeIn">
+        <div className="text-center mb-10">
+          <div className="flex justify-center mb-6"><SailLogo size="lg" dark={false} /></div>
+          <h2 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">Join SAIL Internship Programme</h2>
+          <p className="text-sm text-[#64748B] mt-2 font-medium">Open to students from IIT, IIM, and Top 50 NIRF ranked institutions.</p>
         </div>
 
-        {error && <div className="mb-5 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400 font-medium">{error}</div>}
-        {success && <div className="mb-5 p-4 rounded-xl bg-teal-500/10 border border-teal-500/20 text-xs text-teal-400 font-medium">{success}</div>}
-
-        <form onSubmit={handleSubmit} className="space-y-5">
-          <p className="text-[10px] font-bold text-slate-500 tracking-widest uppercase border-b border-slate-800 pb-2">1. Personal Details</p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">First Name</label>
-              <input required name="first_name" value={formData.first_name} onChange={set} placeholder="Arjun"
-                className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600" />
+        {/* Progress Tracker (Horizontal Indicator) */}
+        <div className="flex items-center justify-between max-w-md mx-auto mb-10">
+          <div className="flex items-center gap-3">
+            <div className={`h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm transition-all duration-300 ${step >= 1 ? 'bg-[#2563EB] text-white' : 'bg-slate-100 text-slate-400 border border-slate-200'}`}>
+              1
             </div>
-            <div>
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">Last Name</label>
-              <input required name="last_name" value={formData.last_name} onChange={set} placeholder="Mehta"
-                className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600" />
-            </div>
+            <span className={`text-sm font-bold transition-all duration-300 ${step >= 1 ? 'text-[#0F172A]' : 'text-slate-400'}`}>
+              Personal Details
+            </span>
           </div>
+          
+          <div className={`flex-1 h-0.5 mx-4 transition-all duration-500 ${step > 1 ? 'bg-[#2563EB]' : 'bg-slate-200'}`} />
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="sm:col-span-2">
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">Email Address</label>
-              <input required type="email" name="email" value={formData.email} onChange={set} placeholder="arjun@iitd.ac.in"
-                className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600" />
+          <div className="flex items-center gap-3">
+            <div className={`h-8 w-8 rounded-full flex items-center justify-center font-bold text-sm transition-all duration-300 ${step === 2 ? 'bg-[#2563EB] text-white' : 'bg-slate-100 text-slate-400 border border-slate-200'}`}>
+              2
             </div>
-            <div>
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">Mobile</label>
-              <input required name="mobile" value={formData.mobile} onChange={set} placeholder="9876543210"
-                className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600" />
-            </div>
+            <span className={`text-sm font-bold transition-all duration-300 ${step === 2 ? 'text-[#0F172A]' : 'text-slate-400'}`}>
+              Academic Info
+            </span>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">Password</label>
-              <PasswordInput name="password" value={formData.password} onChange={set} placeholder="Min 8 characters" />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">Confirm Password</label>
-              <PasswordInput name="confirm_password" value={formData.confirm_password} onChange={set} placeholder="Re-enter password" />
-            </div>
-          </div>
+        {error && <div className="mb-6 p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-[#DC2626] font-semibold animate-fadeIn">{error}</div>}
+        {success && <div className="mb-6 p-4 rounded-xl bg-green-50 border border-green-200 text-xs text-[#16A34A] font-semibold animate-fadeIn">{success}</div>}
 
-          {/* Reset password link */}
-          <div className="text-right -mt-2">
-            <button type="button" onClick={() => setShowReset(true)}
-              className="text-[11px] text-sail-accent hover:underline cursor-pointer">
-              Forgot password?
-            </button>
-          </div>
+        <form onSubmit={handleSubmit} className="space-y-6">
+          
+          {/* STEP 1: Personal Details */}
+          {step === 1 && (
+            <div className="space-y-6 animate-fadeIn">
+              <span className="inline-flex px-3 py-1 bg-[#2563EB]/5 text-[#2563EB] text-xs font-bold tracking-wider rounded-full border border-[#2563EB]/10 uppercase">
+                1. Personal Details
+              </span>
 
-          <p className="text-[10px] font-bold text-slate-500 tracking-widest uppercase border-b border-slate-800 pb-2 pt-1">2. Academic Information</p>
-
-          {/* College search */}
-          <div className="relative">
-            <label className="block text-xs text-slate-300 font-medium mb-1.5">College / Institution Name</label>
-            <input
-              type="text" value={formData.college_name}
-              onChange={e => handleCollegeInput(e.target.value)}
-              placeholder="Type your college name e.g. IIT Delhi..."
-              autoComplete="off"
-              className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600"
-            />
-            {collegeSelected && (
-              <div className="mt-1.5">
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-teal-500/10 text-teal-400 border border-teal-500/20">
-                  ✓ {collegeSelected.category} · NIRF #{collegeSelected.nirf_rank} · Verified
-                </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">First Name</label>
+                  <input required name="first_name" value={formData.first_name} onChange={set} placeholder="Arjun"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">Last Name</label>
+                  <input required name="last_name" value={formData.last_name} onChange={set} placeholder="Mehta"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition" />
+                </div>
               </div>
-            )}
-            {collegeResults.length > 0 && (
-              <div className="absolute left-0 right-0 top-full mt-1 bg-slate-900 border border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden">
-                {collegeResults.map(c => (
-                  <button key={c.id} type="button" onClick={() => selectCollege(c)}
-                    className="w-full text-left px-4 py-3 text-xs text-slate-200 hover:bg-slate-800 transition-colors border-b border-slate-800 last:border-0">
-                    <span className="font-semibold">{c.name}</span>
-                    <span className="text-slate-400 ml-2">{c.category} · NIRF #{c.nirf_rank}</span>
-                    {c.is_verified && <span className="ml-2 text-teal-400 font-bold">✓ Verified</span>}
-                  </button>
-                ))}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">Email Address</label>
+                  <input required type="email" name="email" value={formData.email} onChange={set} placeholder="arjun@iitd.ac.in"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">Mobile</label>
+                  <input required name="mobile" value={formData.mobile} onChange={set} placeholder="9876543210"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition" />
+                </div>
               </div>
-            )}
-            {collegeSearching && <p className="text-[10px] text-slate-400 mt-1">Searching...</p>}
-            {formData.college_name.length >= 2 && !collegeSelected && collegeResults.length === 0 && !collegeSearching && (
-              <p className="text-[10px] text-amber-400 mt-1">No match found. Your Placement Cell must register the institution first.</p>
-            )}
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">Discipline / Sector</label>
-              <select name="discipline" value={formData.discipline} onChange={set}
-                className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600">
-                <option value="IT">IT / Technical / Engineering</option>
-                <option value="Management">Management (HR / Finance / Operations)</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">Enrollment / Roll Number</label>
-              <input required name="enrollment_no" value={formData.enrollment_no} onChange={set} placeholder="2024CS1023"
-                className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600" />
-            </div>
-          </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">Password</label>
+                  <PasswordInput name="password" value={formData.password} onChange={set} placeholder="Min 8 characters" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">Confirm Password</label>
+                  <PasswordInput name="confirm_password" value={formData.confirm_password} onChange={set} placeholder="Re-enter password" />
+                </div>
+              </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">Branch / Major</label>
-              <input required name="branch" value={formData.branch} onChange={set} placeholder="e.g. Computer Science"
-                className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600" />
-            </div>
-            <div>
-              <label className="block text-xs text-slate-300 font-medium mb-1.5">CGPA (out of 10.00)</label>
-              <input required type="number" step="0.01" min="0" max="10" name="cgpa" value={formData.cgpa} onChange={set} placeholder="8.75"
-                className="w-full px-4 py-2.5 rounded-lg bg-slate-950 border border-slate-800 text-slate-200 text-xs focus:outline-none focus:border-slate-600" />
-            </div>
-          </div>
+              {/* Reset password link */}
+              <div className="text-right">
+                <button type="button" onClick={() => setShowReset(true)}
+                  className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer">
+                  Forgot password?
+                </button>
+              </div>
 
-          <button type="submit" disabled={loading}
-            className="w-full py-3 bg-sail-accent hover:bg-red-700 text-white font-semibold text-sm rounded-xl shadow-lg transition cursor-pointer disabled:opacity-50">
-            {loading ? 'Registering...' : 'Register Student Account'}
-          </button>
+              <div className="pt-4 flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleNextStep}
+                  className="px-8 py-3.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold text-sm shadow-md transition duration-200 cursor-pointer"
+                >
+                  Next Step →
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* STEP 2: Academic Info */}
+          {step === 2 && (
+            <div className="space-y-6 animate-fadeIn">
+              <span className="inline-flex px-3 py-1 bg-[#06B6D4]/5 text-[#0891B2] text-xs font-bold tracking-wider rounded-full border border-[#06B6D4]/10 uppercase">
+                2. Academic Information
+              </span>
+
+              {/* Searchable College Dropdown */}
+              <div className="relative">
+                <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">College / Institution Name</label>
+                <input
+                  type="text"
+                  value={formData.college_name}
+                  onChange={e => handleCollegeInput(e.target.value)}
+                  placeholder="Type your college name e.g. IIT Delhi..."
+                  autoComplete="off"
+                  className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition"
+                />
+                {collegeSelected && (
+                  <div className="mt-2.5">
+                    <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-[#06B6D4]/5 text-[#0891B2] border border-[#06B6D4]/15 shadow-sm inline-flex items-center gap-1.5 animate-fadeIn">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#06B6D4] animate-pulse"></span>
+                      {collegeSelected.category} · NIRF #{collegeSelected.nirf_rank} · Verified
+                    </span>
+                  </div>
+                )}
+                {collegeResults.length > 0 && (
+                  <div className="absolute left-0 right-0 top-full mt-2 bg-white border border-[#E2E8F0] rounded-xl shadow-[0_10px_30px_rgba(15,23,42,0.06)] z-50 overflow-hidden max-h-60 overflow-y-auto animate-fadeIn">
+                    {collegeResults.map(c => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => selectCollege(c)}
+                        className="w-full text-left px-4 py-3 text-sm text-[#0F172A] hover:bg-[#F1F5F9] transition-colors border-b border-[#E2E8F0] last:border-0"
+                      >
+                        <span className="font-semibold block">{c.name}</span>
+                        <span className="text-[#64748B] text-xs mt-0.5 block">{c.category} · NIRF #{c.nirf_rank}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {collegeSearching && <p className="text-xs text-[#64748B] mt-1.5">Searching...</p>}
+                {formData.college_name.length >= 2 && !collegeSelected && collegeResults.length === 0 && !collegeSearching && (
+                  <p className="text-xs text-[#DC2626] font-semibold mt-1.5">No match found. Your Placement Cell must register the institution first.</p>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">Discipline / Sector</label>
+                  <select name="discipline" value={formData.discipline} onChange={set}
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition">
+                    <option value="IT">IT / Technical / Engineering</option>
+                    <option value="Management">Management (HR / Finance / Operations)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">Enrollment / Roll Number</label>
+                  <input required name="enrollment_no" value={formData.enrollment_no} onChange={set} placeholder="2024CS1023"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition" />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">Branch / Major</label>
+                  <input required name="branch" value={formData.branch} onChange={set} placeholder="e.g. Computer Science"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">CGPA (out of 10.00)</label>
+                  <input required type="number" step="0.01" min="0" max="10" name="cgpa" value={formData.cgpa} onChange={set} placeholder="8.75"
+                    className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition" />
+                </div>
+              </div>
+
+              <div className="pt-4 flex items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={() => setStep(1)}
+                  className="px-6 py-3.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition duration-200 cursor-pointer"
+                >
+                  ← Previous Step
+                </button>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="px-8 py-3.5 rounded-xl bg-[#DC2626] hover:bg-[#B91C1C] text-white font-bold text-sm shadow-lg shadow-red-500/10 transition duration-200 cursor-pointer disabled:opacity-50 flex items-center gap-2"
+                >
+                  {loading ? 'Registering...' : 'Register Student Account'}
+                </button>
+              </div>
+            </div>
+          )}
+
         </form>
 
-        <div className="mt-6 text-center text-xs text-slate-400">
+        <div className="mt-8 text-center text-xs text-[#64748B] font-medium border-t border-[#E2E8F0] pt-6">
           Already registered?{' '}
-          <Link to="/login" className="font-semibold text-sail-accent hover:underline">Login here</Link>
+          <Link to="/login" className="font-bold text-[#2563EB] hover:underline ml-1">Login here</Link>
         </div>
+      </div>
+      
+      <div className="text-center">
+        <Link to="/" className="text-xs font-semibold text-[#64748B] hover:text-[#0F172A] transition duration-200">
+          ← Back to Homepage
+        </Link>
       </div>
     </div>
   );

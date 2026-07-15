@@ -28,7 +28,6 @@ const Layout = ({ children }) => {
           { label: 'Stipend Payments',  path: '/admin/payments' },
           { label: 'Certificates',      path: '/admin/certificates' },
           { label: 'All Users',         path: '/admin/users' },
-          { label: 'Audit Logs',        path: '/admin/audit-logs' },
         ];
       case 'Super Admin':
         return [

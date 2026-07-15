@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { authAPI } from '../../services/api';
+import { authAPI, plantsAPI } from '../../services/api';
 
 const ROLES = [
   { id: 1, name: 'Super Admin' },
@@ -16,12 +16,25 @@ const ROLES = [
 
 const SuperAdminDashboard = () => {
   const [users, setUsers] = useState([]);
+  const [plants, setPlants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
   const [msg, setMsg] = useState({ text: '', type: '' });
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({
-    email: '', password: '', first_name: '', last_name: '', role_id: '2',
+    email: '',
+    password: '',
+    first_name: '',
+    last_name: '',
+    role_id: '2',
+    employee_id: '',
+    designation: '',
+    grade: 'E7',
+    plant_id: '',
+    department: '',
+    college_name: '',
+    category: 'IIT',
+    nirf_rank: ''
   });
 
   const load = async () => {
@@ -33,7 +46,18 @@ const SuperAdminDashboard = () => {
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const loadPlants = async () => {
+      try {
+        const res = await plantsAPI.list();
+        setPlants(res.data);
+      } catch (err) {
+        console.error("Failed to load plants:", err);
+      }
+    };
+    loadPlants();
+  }, []);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -42,9 +66,31 @@ const SuperAdminDashboard = () => {
     setMsg({ text: '', type: '' });
     setCreating(true);
     try {
-      await authAPI.createUser({ ...form, role_id: parseInt(form.role_id) });
+      const payload = { ...form, role_id: parseInt(form.role_id) };
+      if (form.role_id === '7') {
+        payload.plant_id = parseInt(form.plant_id);
+      } else {
+        delete payload.employee_id;
+        delete payload.designation;
+        delete payload.grade;
+        delete payload.plant_id;
+        delete payload.department;
+      }
+      if (form.role_id === '4') {
+        payload.nirf_rank = parseInt(form.nirf_rank);
+      } else {
+        delete payload.college_name;
+        delete payload.category;
+        delete payload.nirf_rank;
+      }
+
+      await authAPI.createUser(payload);
       setMsg({ text: `Account created for ${form.first_name} ${form.last_name} (${ROLES.find(r => r.id === parseInt(form.role_id))?.name})!`, type: 'success' });
-      setForm({ email: '', password: '', first_name: '', last_name: '', role_id: '2' });
+      setForm({
+        email: '', password: '', first_name: '', last_name: '', role_id: '2',
+        employee_id: '', designation: '', grade: 'E7', plant_id: '', department: '',
+        college_name: '', category: 'IIT', nirf_rank: ''
+      });
       load();
     } catch (err) {
       setMsg({ text: err.response?.data?.detail || 'Creation failed.', type: 'error' });
@@ -128,6 +174,87 @@ const SuperAdminDashboard = () => {
                 ))}
               </select>
             </div>
+
+            {form.role_id === '7' && (
+              <div className="space-y-3 p-3 border border-slate-100 rounded-lg bg-slate-50 mt-3">
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Project Guide Profile Details</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-slate-400 mb-1 font-semibold">Employee ID</label>
+                    <input required value={form.employee_id} onChange={e => set('employee_id', e.target.value)}
+                      placeholder="e.g. EMP8832"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none" />
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-1 font-semibold">Designation</label>
+                    <input required value={form.designation} onChange={e => set('designation', e.target.value)}
+                      placeholder="e.g. AGM (IT)"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-slate-400 mb-1 font-semibold">Grade (E7+)</label>
+                    <select required value={form.grade} onChange={e => set('grade', e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none">
+                      <option value="E7">E7</option>
+                      <option value="E8">E8</option>
+                      <option value="E9">E9</option>
+                      <option value="F1">F1</option>
+                      <option value="F2">F2</option>
+                      <option value="F3">F3</option>
+                      <option value="F4">F4</option>
+                    </select>
+                  </div>
+                  <div className="col-span-2">
+                    <label className="block text-slate-400 mb-1 font-semibold">SAIL Plant</label>
+                    <select required value={form.plant_id} onChange={e => set('plant_id', e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none">
+                      <option value="">Select SAIL Plant</option>
+                      {plants.map(p => (
+                        <option key={p.id} value={p.id}>{p.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-slate-400 mb-1 font-semibold">Department</label>
+                  <input required value={form.department} onChange={e => set('department', e.target.value)}
+                    placeholder="e.g. C&IT Department"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none" />
+                </div>
+              </div>
+            )}
+
+            {form.role_id === '4' && (
+              <div className="space-y-3 p-3 border border-slate-100 rounded-lg bg-slate-50 mt-3">
+                <p className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">College Placement Cell Details</p>
+                <div>
+                  <label className="block text-slate-400 mb-1 font-semibold">College Name</label>
+                  <input required value={form.college_name} onChange={e => set('college_name', e.target.value)}
+                    placeholder="e.g. IIT Kharagpur"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-slate-400 mb-1 font-semibold">Category</label>
+                    <select required value={form.category} onChange={e => set('category', e.target.value)}
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none">
+                      <option value="IIT">IIT</option>
+                      <option value="IIM">IIM</option>
+                      <option value="Top 50 NIRF">Top 50 NIRF</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-slate-400 mb-1 font-semibold">NIRF Rank</label>
+                    <input required type="number" min="1" value={form.nirf_rank} onChange={e => set('nirf_rank', e.target.value)}
+                      placeholder="e.g. 12"
+                      className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white focus:outline-none" />
+                  </div>
+                </div>
+              </div>
+            )}
+
             <button type="submit" disabled={creating}
               className="w-full py-2.5 bg-sail-accent hover:bg-red-700 text-white rounded-xl text-xs font-bold cursor-pointer shadow-md disabled:opacity-50">
               {creating ? 'Creating...' : 'Create Account'}
