@@ -86,8 +86,8 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--sail-navy); margin: 0 0 .5rem;
 }
 p { margin: 0 0 1rem; }
-a { color: var(--sail-navy); text-decoration: none; }
-a:hover { color: var(--sail-red); }
+a:not([class]) { color: var(--sail-navy); text-decoration: none; }
+a:not([class]):hover { color: var(--sail-red); }
 
 /* ── Loading Spinner ────────────────────────────────────────────────────────── */
 .spinner {

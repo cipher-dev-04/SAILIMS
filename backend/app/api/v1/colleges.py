@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.models import models
 from app.schemas import schemas
 from app.utils.audit import log_action
+from app.utils.file_validation import validate_and_save_upload
 
 router = APIRouter()
 
@@ -198,25 +199,19 @@ def upload_college_documents(
     if not college:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="College not found")
 
-    for f in [approval_letter, auth_doc]:
-        if f:
-            ext = os.path.splitext(f.filename)[1].lower()
-            if ext not in [".pdf", ".jpg", ".jpeg", ".png"]:
-                raise HTTPException(status_code=400, detail=f"Invalid format for {f.filename}")
-
     if approval_letter and approval_letter.filename:
-        fn = f"{uuid.uuid4()}_{approval_letter.filename}"
-        fp = os.path.join(settings.UPLOAD_DIR, "approval_letters", fn)
-        with open(fp, "wb") as buf:
-            shutil.copyfileobj(approval_letter.file, buf)
-        college.approval_letter_url = fp
+        college.approval_letter_url = validate_and_save_upload(
+            approval_letter,
+            [".pdf", ".jpg", ".jpeg", ".png"],
+            "approval_letters"
+        )
 
     if auth_doc and auth_doc.filename:
-        fn = f"{uuid.uuid4()}_{auth_doc.filename}"
-        fp = os.path.join(settings.UPLOAD_DIR, "auth_docs", fn)
-        with open(fp, "wb") as buf:
-            shutil.copyfileobj(auth_doc.file, buf)
-        college.auth_doc_url = fp
+        college.auth_doc_url = validate_and_save_upload(
+            auth_doc,
+            [".pdf", ".jpg", ".jpeg", ".png"],
+            "auth_docs"
+        )
 
     db.commit()
     db.refresh(college)

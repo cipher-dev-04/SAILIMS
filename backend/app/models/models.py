@@ -88,19 +88,30 @@ class Application(Base):
     sector = Column(String(20), nullable=False) # 'IT', 'Management'
     statement_of_purpose = Column(Text, nullable=False)
     status = Column(String(50), default="Draft", index=True) # 'Draft', 'Submitted', 'Under Review', etc.
+    project_preference_1_id = Column(Integer, ForeignKey("projects.id"), nullable=True)
+    project_preference_2_id = Column(Integer, ForeignKey("projects.id"), nullable=True)
+    project_preference_3_id = Column(Integer, ForeignKey("projects.id"), nullable=True)
     offer_letter_url = Column(String(255), nullable=True)
     offer_sent_at = Column(DateTime, nullable=True)
     offer_action_at = Column(DateTime, nullable=True)
     verified_by_college = Column(Boolean, default=False)
+    college_shortlisted = Column(Boolean, default=False)
+    college_shortlisted_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    college_shortlisted_at = Column(DateTime, nullable=True)
+    college_rejection_reason = Column(Text, nullable=True)
+    college_review_status = Column(String(50), default="Pending")
     is_deleted = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     # Relationships
     student = relationship("Student", back_populates="applications")
-    documents = relationship("ApplicationDocument", back_populates="application")
-    interview = relationship("Interview", back_populates="application", uselist=False)
+    documents = relationship("ApplicationDocument", back_populates="application", cascade="all, delete-orphan")
+    interview = relationship("Interview", back_populates="application", uselist=False, cascade="all, delete-orphan")
     assignment = relationship("Assignment", back_populates="application", uselist=False)
+    project_preference_1 = relationship("Project", foreign_keys=[project_preference_1_id])
+    project_preference_2 = relationship("Project", foreign_keys=[project_preference_2_id])
+    project_preference_3 = relationship("Project", foreign_keys=[project_preference_3_id])
 
 class ApplicationDocument(Base):
     __tablename__ = "application_documents"

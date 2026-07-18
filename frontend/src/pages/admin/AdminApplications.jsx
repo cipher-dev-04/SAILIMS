@@ -1,11 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { applicationsAPI, interviewsAPI } from '../../services/api';
 
-const STATUS_FLOW = ['Submitted', 'Under Review', 'Interview Scheduled', 'Interviewed', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'];
+const STATUS_FLOW = ['Shortlisted by College', 'Forwarded to Admin', 'Verified by Admin', 'Interview Scheduled', 'Interviewed', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'];
 
 const STATUS_COLORS = {
   Draft: 'bg-slate-100 text-slate-600',
-  Submitted: 'bg-blue-50 text-blue-700',
+  'Pending College Review': 'bg-amber-50 text-amber-600',
+  'Shortlisted by College': 'bg-teal-50 text-teal-700',
+  'Rejected by College': 'bg-red-50 text-red-600',
+  'Forwarded to Admin': 'bg-blue-50 text-blue-700',
+  'Verified by Admin': 'bg-emerald-50 text-emerald-800',
   'Under Review': 'bg-amber-50 text-amber-700',
   'Interview Scheduled': 'bg-indigo-50 text-indigo-700',
   Interviewed: 'bg-purple-50 text-purple-700',
@@ -165,7 +169,7 @@ const AdminApplications = () => {
                   <div>
                     <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Update Status</p>
                     <div className="flex flex-wrap gap-2">
-                      {['Under Review', 'Selected', 'Rejected'].map(s => (
+                      {['Under Review', 'Verified by Admin', 'Selected', 'Rejected'].map(s => (
                         <button
                           key={s}
                           onClick={() => handleStatusUpdate(app.id, s)}
@@ -180,7 +184,7 @@ const AdminApplications = () => {
                   </div>
 
                   {/* Schedule Interview */}
-                  {['Submitted', 'Under Review', 'Selected'].includes(app.status) && (
+                  {['Verified by Admin', 'Under Review', 'Selected'].includes(app.status) && (
                     <div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Schedule Interview</p>
                       <div className="flex flex-wrap gap-3 items-end">

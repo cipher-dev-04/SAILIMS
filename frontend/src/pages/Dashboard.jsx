@@ -14,6 +14,11 @@ const Dashboard = () => {
   const [selectVal, setSelectVal] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [selectedAppIds, setSelectedAppIds] = useState([]); // College shortlist selection
+  const [collegeFilter, setCollegeFilter] = useState('All');
+  const [collegeSearch, setCollegeSearch] = useState('');
+  const [rejectionAppId, setRejectionAppId] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState('');
+  const [selectedApp, setSelectedApp] = useState(null);
 
   // Fetch dashboards summary based on role
   const fetchDashboardData = async () => {
@@ -106,15 +111,15 @@ const Dashboard = () => {
         });
       } else if (role === 'College Placement Cell') {
         try {
-          const [collegeRes, studentsRes] = await Promise.all([
+          const [collegeRes, appsRes] = await Promise.all([
             api.get('/colleges/me'),
-            api.get('/colleges/my-students')
+            api.get('/applications')
           ]);
-          setData({ college: collegeRes.data, students: studentsRes.data });
+          setData({ college: collegeRes.data, applications: appsRes.data });
         } catch (collegeErr) {
           // 404 = college not yet created/linked by admin — show pending state
           if (collegeErr.response?.status === 404) {
-            setData({ college: null, students: [] });
+            setData({ college: null, applications: [] });
           } else {
             throw collegeErr;
           }
@@ -243,6 +248,30 @@ const Dashboard = () => {
               <div>
                 <p className="text-xs text-slate-400">Track ID: #{app.id} | Applied for: {app.sector}</p>
                 <p className="text-base font-bold text-sail-dark mt-1">Current Status: <span className="text-sail-accent">{app.status}</span></p>
+                {app.status === 'Rejected by College' && app.college_rejection_reason && (
+                  <div className="mt-3 p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs font-semibold">
+                    ❌ <strong>Rejection Reason:</strong> {app.college_rejection_reason}
+                  </div>
+                )}
+                {app.interview && (
+                  <div className="mt-4 p-4 bg-indigo-50/50 border border-indigo-200 text-indigo-900 rounded-2xl text-xs space-y-2 max-w-md">
+                    <p className="font-bold text-indigo-950 flex items-center gap-1.5 text-sm">
+                      🎥 Interview Scheduled
+                    </p>
+                    <p><b>Date & Time:</b> {new Date(app.interview.interview_date).toLocaleString()}</p>
+                    <p>
+                      <b>Join Interview:</b>{' '}
+                      <a
+                        href={app.interview.zoom_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 hover:text-blue-800 underline font-bold"
+                      >
+                        Launch Zoom Meeting
+                      </a>
+                    </p>
+                  </div>
+                )}
               </div>
               
               {/* Offer Letter Action */}
@@ -353,7 +382,7 @@ const Dashboard = () => {
   // --- SUB-DASHBOARD: COLLEGE PLACEMENT CELL ---
   const renderCollegeDashboard = () => {
     const college = data?.college;
-    const students = data?.students || [];
+    const applications = data?.applications || [];
 
     const handleUploadLetter = async (e) => {
       e.preventDefault();
@@ -394,48 +423,69 @@ const Dashboard = () => {
       }
     };
 
-    const handleToggleStudent = (appId) => {
-      setSelectedAppIds(prev =>
-        prev.includes(appId)
-          ? prev.filter(id => id !== appId)
-          : prev.length < 15 ? [...prev, appId] : prev
-      );
-    };
-
-    const handleForwardShortlist = async () => {
+    const handleShortlist = async (appId) => {
       setError('');
       setSuccessMsg('');
-      if (selectedAppIds.length === 0) {
-        setError("Please select at least 1 student to forward.");
-        return;
-      }
       try {
-        const res = await api.post('/colleges/forward-shortlist', selectedAppIds);
-        setSuccessMsg(res.data.detail);
-        setSelectedAppIds([]);
+        await api.post(`/applications/${appId}/college-shortlist`);
+        setSuccessMsg("✓ Application successfully approved for shortlisting!");
         fetchDashboardData();
       } catch (err) {
-        setError(err.response?.data?.detail || "Failed to forward shortlist.");
+        setError(err.response?.data?.detail || "Failed to shortlist application.");
+      }
+    };
+
+    const handleForward = async (appId) => {
+      setError('');
+      setSuccessMsg('');
+      try {
+        await api.post(`/applications/${appId}/college-forward`);
+        setSuccessMsg("✓ Application forwarded to Admin successfully!");
+        fetchDashboardData();
+      } catch (err) {
+        setError(err.response?.data?.detail || "Failed to forward application.");
+      }
+    };
+
+    const handleReject = async (e) => {
+      e.preventDefault();
+      if (!rejectionReason.trim()) {
+        setError("Rejection reason is mandatory.");
+        return;
+      }
+      setError('');
+      setSuccessMsg('');
+      try {
+        await api.post(`/applications/${rejectionAppId}/college-reject`, { reason: rejectionReason });
+        setSuccessMsg("✓ Application rejected successfully.");
+        setRejectionAppId(null);
+        setRejectionReason('');
+        fetchDashboardData();
+      } catch (err) {
+        setError(err.response?.data?.detail || "Rejection failed.");
       }
     };
 
     const statusColor = (status) => {
       const map = {
-        'Draft': 'bg-slate-100 text-slate-600',
-        'Submitted': 'bg-blue-100 text-blue-700',
-        'Under Review': 'bg-amber-100 text-amber-700',
-        'Shortlisted': 'bg-purple-100 text-purple-700',
-        'Interview Scheduled': 'bg-indigo-100 text-indigo-700',
-        'Selected': 'bg-teal-100 text-teal-700',
-        'Offer Sent': 'bg-green-100 text-green-700',
-        'Offer Accepted': 'bg-emerald-100 text-emerald-700',
-        'Rejected': 'bg-red-100 text-red-600',
-        'No Application': 'bg-slate-100 text-slate-400',
+        'Draft': 'bg-slate-100 text-slate-600 border border-slate-200',
+        'Pending College Review': 'bg-amber-100 text-amber-700 border border-amber-200',
+        'Shortlisted by College': 'bg-teal-100 text-teal-800 border border-teal-200',
+        'Rejected by College': 'bg-red-100 text-red-700 border border-red-200',
+        'Forwarded to Admin': 'bg-blue-100 text-blue-700 border border-blue-200',
+        'Verified by Admin': 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+        'Interview Scheduled': 'bg-indigo-100 text-indigo-700 border border-indigo-200',
+        'Interviewed': 'bg-purple-100 text-purple-700 border border-purple-200',
+        'Selected': 'bg-green-100 text-green-700 border border-green-200',
+        'Offer Sent': 'bg-cyan-100 text-cyan-700 border border-cyan-200',
+        'Offer Accepted': 'bg-emerald-100 text-emerald-700 border border-emerald-200',
+        'Offer Rejected': 'bg-red-100 text-red-600 border border-red-200',
+        'Rejected': 'bg-red-100 text-red-700 border border-red-200',
+        'Completed': 'bg-slate-100 text-slate-700 border border-slate-200',
       };
       return map[status] || 'bg-slate-100 text-slate-600';
     };
 
-    // College record not yet linked — show waiting state
     if (!college) {
       return (
         <div className="p-8 bg-amber-50 border border-amber-200 rounded-2xl text-center space-y-3">
@@ -449,7 +499,39 @@ const Dashboard = () => {
       );
     }
 
-    const alreadyForwarded = students.filter(s => s.verified_by_college);
+    const shortlistedApps = applications.filter(a => a.college_shortlisted);
+    const shortlistedCount = shortlistedApps.length;
+
+    // Filter and search logic
+    const filteredApps = applications.filter(app => {
+      // 1. Status Filter
+      let matchStatus = true;
+      if (collegeFilter === 'Pending Review') {
+        matchStatus = app.status === 'Pending College Review';
+      } else if (collegeFilter === 'Shortlisted') {
+        matchStatus = app.status === 'Shortlisted by College';
+      } else if (collegeFilter === 'Rejected') {
+        matchStatus = app.status === 'Rejected by College';
+      } else if (collegeFilter === 'Forwarded') {
+        matchStatus = [
+          'Forwarded to Admin', 'Verified by Admin', 'Interview Scheduled', 'Interviewed', 'Selected', 'Rejected'
+        ].includes(app.status);
+      }
+      
+      if (!matchStatus) return false;
+
+      // 2. Text Search
+      if (collegeSearch.trim() !== '') {
+        const query = collegeSearch.toLowerCase();
+        const fullName = `${app.student.user.first_name} ${app.student.user.last_name}`.toLowerCase();
+        const email = app.student.user.email.toLowerCase();
+        const enroll = app.student.enrollment_no.toLowerCase();
+        
+        return fullName.includes(query) || email.includes(query) || enroll.includes(query);
+      }
+      
+      return true;
+    });
 
     return (
       <div className="space-y-6">
@@ -463,106 +545,179 @@ const Dashboard = () => {
             <h2 className="text-base font-extrabold text-slate-800 mt-0.5">{college.name}</h2>
             <p className="text-xs text-slate-500 mt-1">{college.category} · NIRF Rank #{college.nirf_rank} · TPO: {college.placement_officer_name}</p>
           </div>
-          <span className={`px-3 py-1.5 rounded-full text-[10px] font-bold tracking-wide ${
-            college.is_verified ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700'
-          }`}>
-            {college.is_verified ? '✔ VERIFIED' : '⏳ PENDING VERIFICATION'}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="px-3 py-1.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold">
+              Shortlisted: {shortlistedCount}/15
+            </span>
+            <span className={`px-3 py-1.5 rounded-xl text-[10px] font-bold tracking-wide ${
+              college.is_verified ? 'bg-teal-100 text-teal-700' : 'bg-amber-100 text-amber-700'
+            }`}>
+              {college.is_verified ? '✔ VERIFIED' : '⏳ PENDING VERIFICATION'}
+            </span>
+          </div>
         </div>
 
-        {/* ── STUDENT ROSTER ─────────────────────────────────────────── */}
+        {/* Limit Warning */}
+        {shortlistedCount >= 15 && (
+          <div className="p-4 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl text-xs font-semibold flex items-center gap-2">
+            ⚠️ <strong>Maximum limit of 15 shortlisted students has been reached.</strong> No more applications can be approved for shortlisting.
+          </div>
+        )}
+
+        {/* ── APPLICATIONS TABLE ─────────────────────────────────────────── */}
         <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-slate-100">
-            <div>
-              <h3 className="text-sm font-bold text-slate-700">Registered Students</h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
-                {students.length} student{students.length !== 1 ? 's' : ''} registered · {selectedAppIds.length}/15 selected for shortlist
-              </p>
+          <div className="p-6 border-b border-slate-100 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold text-slate-700">Student Applications</h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Showing {filteredApps.length} of {applications.length} application(s)
+                </p>
+              </div>
             </div>
-            <button
-              onClick={handleForwardShortlist}
-              disabled={selectedAppIds.length === 0}
-              className="px-5 py-2 bg-sail-accent hover:bg-red-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold rounded-xl text-xs shadow-sm transition duration-150 cursor-pointer disabled:cursor-not-allowed"
-            >
-              Forward {selectedAppIds.length > 0 ? `(${selectedAppIds.length})` : ''} to SAIL →
-            </button>
+
+            {/* Filter and Search Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+              <div className="flex flex-wrap gap-1.5">
+                {['All', 'Pending Review', 'Shortlisted', 'Rejected', 'Forwarded'].map(f => (
+                  <button
+                    key={f}
+                    onClick={() => setCollegeFilter(f)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                      collegeFilter === f ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+              <div className="w-full sm:w-64">
+                <input
+                  type="text"
+                  placeholder="Search Name, Enroll No, Email..."
+                  value={collegeSearch}
+                  onChange={e => setCollegeSearch(e.target.value)}
+                  className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-lg focus:outline-none focus:border-slate-400"
+                />
+              </div>
+            </div>
           </div>
 
-          {students.length === 0 ? (
+          {filteredApps.length === 0 ? (
             <div className="p-10 text-center text-xs text-slate-400">
-              No students have registered under your college yet.
-              <br />Use the "Authorize Student Emails" section below to pre-authorize them.
+              No student applications match the selected filters or search queries.
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-xs">
+              <table className="w-full text-xs text-left">
                 <thead>
-                  <tr className="bg-slate-50 text-slate-400 uppercase text-[10px] tracking-wide">
-                    <th className="px-4 py-3 text-left w-10">#</th>
-                    <th className="px-4 py-3 text-left">Student</th>
-                    <th className="px-4 py-3 text-left">Enroll No.</th>
-                    <th className="px-4 py-3 text-left">Branch / Discipline</th>
-                    <th className="px-4 py-3 text-center">CGPA</th>
-                    <th className="px-4 py-3 text-center">Application Status</th>
-                    <th className="px-4 py-3 text-center">Forwarded</th>
-                    <th className="px-4 py-3 text-center">Select</th>
+                  <tr className="bg-slate-50 text-slate-400 uppercase text-[10px] tracking-wide border-b border-slate-100">
+                    <th className="px-4 py-3">Student Details</th>
+                    <th className="px-4 py-3">Enroll No.</th>
+                    <th className="px-4 py-3">Course & Branch</th>
+                    <th className="px-4 py-3">Year</th>
+                    <th className="px-4 py-3">App Date</th>
+                    <th className="px-4 py-3">Documents</th>
+                    <th className="px-4 py-3">Current Status</th>
+                    <th className="px-4 py-3 text-center">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {students.map((s, idx) => {
-                    const hasApp = !!s.application_id;
-                    const isSelected = selectedAppIds.includes(s.application_id);
-                    const canSelect = hasApp && !['Rejected', 'No Application'].includes(s.application_status);
+                  {filteredApps.map(app => {
+                    const resumeDoc = app.documents?.find(d => d.document_type === 'Resume');
+                    const collegeIdDoc = app.documents?.find(d => d.document_type === 'College_ID');
+                    const aadharDoc = app.documents?.find(d => d.document_type === 'Aadhar_Card');
+                    const isShortlisted = app.college_shortlisted;
+                    const canShortlist = app.status === 'Pending College Review' && shortlistedCount < 15;
+                    const canReject = app.status === 'Pending College Review';
+                    const canForward = app.status === 'Shortlisted by College';
+
                     return (
-                      <tr key={s.id} className={`transition-colors ${
-                        isSelected ? 'bg-red-50' : 'hover:bg-slate-50'
-                      }`}>
-                        <td className="px-4 py-3 text-slate-400">{idx + 1}</td>
+                      <tr key={app.id} className="hover:bg-slate-50/50 transition">
                         <td className="px-4 py-3">
-                          <p className="font-semibold text-slate-800">{s.first_name} {s.last_name}</p>
-                          <p className="text-slate-400">{s.email}</p>
+                          <p className="font-semibold text-slate-800">{app.student.user.first_name} {app.student.user.last_name}</p>
+                          <p className="text-slate-400 text-[10px]">{app.student.user.email}</p>
                         </td>
-                        <td className="px-4 py-3 text-slate-600 font-mono">{s.enrollment_no}</td>
-                        <td className="px-4 py-3 text-slate-600">{s.branch}<br /><span className="text-[10px] text-slate-400">{s.discipline}</span></td>
-                        <td className="px-4 py-3 text-center">
-                          <span className={`font-bold ${
-                            s.cgpa >= 8.5 ? 'text-teal-600' : s.cgpa >= 7 ? 'text-blue-600' : 'text-amber-600'
-                          }`}>{s.cgpa.toFixed(2)}</span>
+                        <td className="px-4 py-3 text-slate-600 font-mono font-medium">{app.student.enrollment_no}</td>
+                        <td className="px-4 py-3 text-slate-600">
+                          {app.student.discipline}
+                          <span className="block text-[10px] text-slate-400">{app.student.branch}</span>
                         </td>
-                        <td className="px-4 py-3 text-center">
-                          <span className={`px-2 py-1 rounded-full text-[10px] font-semibold ${statusColor(s.application_status)}`}>
-                            {s.application_status}
+                        <td className="px-4 py-3 text-slate-500 font-medium">
+                          {new Date(app.student.created_at).getFullYear()}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {new Date(app.created_at).toLocaleDateString()}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-col gap-1 text-[10px]">
+                            {resumeDoc && (
+                              <a href={`http://localhost:8000/${resumeDoc.file_path}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 font-medium hover:underline">
+                                📄 Resume
+                              </a>
+                            )}
+                            {collegeIdDoc && (
+                              <a href={`http://localhost:8000/${collegeIdDoc.file_path}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 font-medium hover:underline">
+                                🪪 College ID
+                              </a>
+                            )}
+                            {aadharDoc && (
+                              <a href={`http://localhost:8000/${aadharDoc.file_path}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 font-medium hover:underline">
+                                💳 Aadhaar Card
+                              </a>
+                            )}
+                            <button onClick={() => setSelectedApp(app)} className="text-[#DC2626] font-medium text-left hover:underline cursor-pointer">
+                              📝 SOP Content
+                            </button>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${statusColor(app.status)}`}>
+                            {app.status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 text-center">
-                          {s.verified_by_college
-                            ? <span className="text-teal-600 font-bold">✔</span>
-                            : <span className="text-slate-300">—</span>}
-                        </td>
-                        <td className="px-4 py-3 text-center">
-                          {canSelect ? (
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => handleToggleStudent(s.application_id)}
-                              disabled={!isSelected && selectedAppIds.length >= 15}
-                              className="w-4 h-4 accent-red-600 cursor-pointer"
-                            />
-                          ) : (
-                            <span className="text-[10px] text-slate-300">N/A</span>
-                          )}
+                        <td className="px-4 py-3">
+                          <div className="flex items-center justify-center gap-1.5">
+                            <button
+                              onClick={() => setSelectedApp(app)}
+                              className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg font-semibold cursor-pointer"
+                            >
+                              View
+                            </button>
+
+                            {canShortlist && (
+                              <button
+                                onClick={() => handleShortlist(app.id)}
+                                className="px-2.5 py-1 bg-teal-600 hover:bg-teal-700 text-white rounded-lg font-semibold cursor-pointer"
+                              >
+                                Shortlist
+                              </button>
+                            )}
+
+                            {canReject && (
+                              <button
+                                onClick={() => { setRejectionAppId(app.id); setRejectionReason(''); }}
+                                className="px-2.5 py-1 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold cursor-pointer"
+                              >
+                                Reject
+                              </button>
+                            )}
+
+                            {canForward && (
+                              <button
+                                onClick={() => handleForward(app.id)}
+                                className="px-2.5 py-1 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold cursor-pointer flex items-center gap-0.5"
+                              >
+                                Forward
+                              </button>
+                            )}
+                          </div>
                         </td>
                       </tr>
                     );
                   })}
                 </tbody>
               </table>
-            </div>
-          )}
-
-          {alreadyForwarded.length > 0 && (
-            <div className="px-6 py-3 bg-teal-50 border-t border-teal-100 text-[11px] text-teal-700">
-              ✔ <strong>{alreadyForwarded.length}</strong> student(s) already forwarded to SAIL in the current cycle.
             </div>
           )}
         </div>
@@ -598,6 +753,97 @@ const Dashboard = () => {
             </form>
           </div>
         </div>
+
+        {/* --- VIEW APPLICATION MODAL --- */}
+        {selectedApp && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto flex flex-col p-6 animate-hero-fade">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 className="font-bold text-slate-800 text-base">Application Details · #{selectedApp.id}</h3>
+                <button onClick={() => setSelectedApp(null)} className="text-slate-400 hover:text-slate-600 text-lg cursor-pointer">✕</button>
+              </div>
+              
+              <div className="space-y-4 text-xs">
+                <div className="grid grid-cols-2 gap-4">
+                  <div><p className="text-slate-400">Student Name</p><p className="font-bold text-slate-800 text-sm">{selectedApp.student.user.first_name} {selectedApp.student.user.last_name}</p></div>
+                  <div><p className="text-slate-400">Email Address</p><p className="font-bold text-slate-800 font-mono">{selectedApp.student.user.email}</p></div>
+                  <div><p className="text-slate-400">Enrollment ID</p><p className="font-bold text-slate-800 font-mono">{selectedApp.student.enrollment_no}</p></div>
+                  <div><p className="text-slate-400">CGPA</p><p className="font-bold text-slate-800">{parseFloat(selectedApp.student.cgpa).toFixed(2)}</p></div>
+                  <div><p className="text-slate-400">Course / Discipline</p><p className="font-bold text-slate-800">{selectedApp.student.discipline}</p></div>
+                  <div><p className="text-slate-400">Branch</p><p className="font-bold text-slate-800">{selectedApp.student.branch}</p></div>
+                </div>
+                
+                <div className="border-t border-slate-100 pt-3">
+                  <p className="text-slate-400 font-bold mb-1">Statement of Purpose (SOP)</p>
+                  <div className="bg-slate-50 border border-slate-100 rounded-xl p-3 text-slate-600 whitespace-pre-line leading-relaxed max-h-48 overflow-y-auto font-mono text-[11px]">
+                    {selectedApp.statement_of_purpose}
+                  </div>
+                </div>
+                
+                <div className="border-t border-slate-100 pt-3">
+                  <p className="text-slate-400 font-bold mb-2">Uploaded Documents</p>
+                  <div className="flex flex-wrap gap-2">
+                    {selectedApp.documents.map(doc => (
+                      <a
+                        key={doc.id}
+                        href={`http://localhost:8000/${doc.file_path}`}
+                        target="_blank" rel="noopener noreferrer"
+                        className="px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl font-bold text-slate-700 hover:bg-slate-200 flex items-center gap-1.5"
+                      >
+                        📄 {doc.document_type.replace('_', ' ')}
+                      </a>
+                    ))}
+                    {selectedApp.documents.length === 0 && <p className="text-slate-400">No documents uploaded.</p>}
+                  </div>
+                </div>
+
+                {selectedApp.college_rejection_reason && (
+                  <div className="border-t border-slate-100 pt-3 bg-red-50 p-3 rounded-xl border border-red-200">
+                    <p className="text-red-700 font-bold mb-1">College Rejection Reason</p>
+                    <p className="text-red-600 font-semibold">{selectedApp.college_rejection_reason}</p>
+                  </div>
+                )}
+              </div>
+              
+              <div className="mt-6 border-t border-slate-100 pt-4 flex justify-end gap-2">
+                <button onClick={() => setSelectedApp(null)} className="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl font-bold text-xs cursor-pointer">
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* --- REJECTION DIALOG MODAL --- */}
+        {rejectionAppId && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+            <div className="bg-white rounded-3xl border border-slate-200 shadow-xl max-w-md w-full flex flex-col p-6 animate-hero-fade">
+              <h3 className="font-bold text-slate-800 text-base mb-2">Reject Application</h3>
+              <p className="text-xs text-slate-400 mb-4">Please provide a mandatory reason for rejecting this student's application. The student will be able to view this reason on their dashboard.</p>
+              
+              <form onSubmit={handleReject} className="space-y-4">
+                <div>
+                  <textarea
+                    required
+                    rows={4}
+                    value={rejectionReason}
+                    onChange={e => setRejectionReason(e.target.value)}
+                    placeholder="e.g., Academic credentials do not match department eligibility list."
+                    className="w-full text-xs px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:border-red-500 font-medium"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 text-xs">
+                  <button type="button" onClick={() => { setRejectionAppId(null); setRejectionReason(''); }} className="px-4 py-2 bg-slate-200 text-slate-700 rounded-lg font-semibold hover:bg-slate-300 cursor-pointer">
+                    Cancel
+                  </button>
+                  <button type="submit" className="px-4 py-2 bg-red-600 text-white rounded-lg font-semibold hover:bg-red-700 cursor-pointer">
+                    Reject Application
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
     );
   };
@@ -672,7 +918,7 @@ const Dashboard = () => {
                 <div>
                   <label className="block text-slate-400 mb-1">Sector Track</label>
                   <select id="proj_sector" className="w-full p-2 border border-slate-200 rounded focus:outline-none">
-                    <option value="IT">IT / Technical</option>
+                    <option value="Technical">Technical</option>
                     <option value="Management">Management</option>
                   </select>
                 </div>

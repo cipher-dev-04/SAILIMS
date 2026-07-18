@@ -12,9 +12,17 @@ const LandingPage = () => {
           from { opacity: 0; transform: translateY(12px); }
           to { opacity: 1; transform: translateY(0); }
         }
+        @keyframes float {
+          0% { transform: translateY(0px); }
+          50% { transform: translateY(-8px); }
+          100% { transform: translateY(0px); }
+        }
         .animate-hero-fade {
           opacity: 0;
           animation: heroFadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .animate-float {
+          animation: float 4s ease-in-out infinite;
         }
         .delay-200 {
           animation-delay: 200ms;
@@ -32,8 +40,16 @@ const LandingPage = () => {
         </div>
       </header>
 
+      {/* Floating Info Banner */}
+      <div className="w-full max-w-4xl mx-auto px-6 pt-8 relative z-10 animate-float">
+        <div className="p-4 bg-white/80 backdrop-blur-md border border-blue-100 rounded-2xl shadow-sm text-center text-xs sm:text-sm font-semibold text-slate-700 flex items-center justify-center gap-3">
+          <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-blue-100 text-blue-600 text-xs font-extrabold">🏢</span>
+          <span>Steel Authority of India Limited is an Indian public sector steel manufacturing corporation based in New Delhi designated as Maharatna CPSE</span>
+        </div>
+      </div>
+
       {/* Two-Column Hero Section */}
-      <main className="flex-1 flex flex-col justify-center items-center px-6 sm:px-8 lg:px-12 py-16 lg:py-24 relative z-10 max-w-7xl mx-auto w-full">
+      <main className="flex-1 flex flex-col justify-center items-center px-6 sm:px-8 lg:px-12 py-12 lg:py-16 relative z-10 max-w-7xl mx-auto w-full">
         <div className="grid lg:grid-cols-12 gap-12 lg:gap-16 items-center w-full">
           
           {/* Left Column: Text & CTA Buttons */}
@@ -126,8 +142,11 @@ const LandingPage = () => {
 
       {/* Footer */}
       <footer className="border-t border-slate-800 py-8 bg-[#0F172A] text-center text-xs text-slate-400 relative z-10">
-        <p className="mb-1 text-slate-300">© 2026 Steel Authority of India Limited (SAIL). All rights reserved.</p>
-        <p className="text-slate-500">Corporate Office: New Delhi, India. Designed for MTI & SDTD Administrative divisions.</p>
+        <p className="mb-2 text-slate-300">© 2026 Steel Authority of India Limited (SAIL). All rights reserved.</p>
+        <p className="mb-3 text-slate-500">Corporate Office: New Delhi, India. Designed for MTI & SDTD Administrative divisions.</p>
+        <p className="text-slate-300 font-medium">
+          Reach us out at <a href="https://www.sail.co.in/en" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 hover:underline font-semibold">https://www.sail.co.in/en</a>
+        </p>
       </footer>
     </div>
   );

@@ -302,3 +302,165 @@ def generate_payment_notification_pdf(
 
     doc.build(story)
     return file_path
+
+
+def generate_application_form_pdf(
+    application_id: int,
+    status: str,
+    student_name: str,
+    email: str,
+    mobile: str,
+    enrollment_no: str,
+    college_name: str,
+    college_category: str,
+    branch: str,
+    cgpa: float,
+    discipline: str,
+    sector: str,
+    statement_of_purpose: str,
+    pref1_title: str,
+    pref1_desc: str,
+    pref2_title: str,
+    pref2_desc: str,
+    pref3_title: str,
+    pref3_desc: str,
+    output_filename: str
+) -> str:
+    file_path = os.path.join(settings.UPLOAD_DIR, "applications", output_filename)
+    doc = SimpleDocTemplate(file_path, pagesize=letter,
+                            rightMargin=54, leftMargin=54, topMargin=54, bottomMargin=54)
+    story = []
+    styles = getSampleStyleSheet()
+
+    # Custom styles
+    title_style = ParagraphStyle(
+        'TitleStyle',
+        parent=styles['Heading1'],
+        fontName='Helvetica-Bold',
+        fontSize=18,
+        leading=22,
+        textColor=colors.HexColor('#002B49'), # SAIL Dark Blue
+        alignment=1, # Center
+        spaceAfter=5
+    )
+    
+    subtitle_style = ParagraphStyle(
+        'SubTitleStyle',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=10,
+        leading=12,
+        textColor=colors.HexColor('#C8102E'), # Accent red
+        alignment=1,
+        spaceAfter=15
+    )
+
+    section_style = ParagraphStyle(
+        'SectionStyle',
+        parent=styles['Heading2'],
+        fontName='Helvetica-Bold',
+        fontSize=12,
+        leading=14,
+        textColor=colors.HexColor('#002B49'),
+        spaceBefore=12,
+        spaceAfter=6
+    )
+
+    body_style = ParagraphStyle(
+        'BodyStyle',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=9,
+        leading=13,
+        spaceAfter=6
+    )
+
+    bold_body_style = ParagraphStyle(
+        'BoldBody',
+        parent=body_style,
+        fontName='Helvetica-Bold'
+    )
+
+    italic_style = ParagraphStyle(
+        'ItalicStyle',
+        parent=body_style,
+        fontName='Helvetica-Oblique'
+    )
+
+    story.append(Paragraph("STEEL AUTHORITY OF INDIA LIMITED (SAIL)", title_style))
+    story.append(Paragraph("SAIL INTERNSHIP MANAGEMENT SYSTEM (SIMS) — APPLICATION FORM", subtitle_style))
+    story.append(Spacer(1, 10))
+
+    # Basic Info Table
+    info_data = [
+        [Paragraph("<b>Application ID:</b>", bold_body_style), f"SAIL-APP-{application_id}", Paragraph("<b>Status:</b>", bold_body_style), status],
+        [Paragraph("<b>Student Name:</b>", bold_body_style), student_name, Paragraph("<b>Email ID:</b>", bold_body_style), email],
+        [Paragraph("<b>Mobile:</b>", bold_body_style), mobile, Paragraph("<b>Enrollment No:</b>", bold_body_style), enrollment_no],
+        [Paragraph("<b>College Name:</b>", bold_body_style), college_name, Paragraph("<b>College Category:</b>", bold_body_style), college_category],
+        [Paragraph("<b>Branch / Discipline:</b>", bold_body_style), f"{branch} / {discipline}", Paragraph("<b>CGPA / GPA:</b>", bold_body_style), f"{cgpa}"],
+        [Paragraph("<b>Applied Sector:</b>", bold_body_style), sector, Paragraph("<b>Generated At:</b>", bold_body_style), datetime.now().strftime('%d-%b-%Y %H:%M:%S')]
+    ]
+    t = Table(info_data, colWidths=[120, 150, 100, 150])
+    t.setStyle(TableStyle([
+        ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+        ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+        ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+        ('PADDING', (0,0), (-1,-1), 5),
+    ]))
+    story.append(t)
+    story.append(Spacer(1, 10))
+
+    # Project Preferences Table
+    story.append(Paragraph("PROJECT PREFERENCES", section_style))
+    pref_data = [
+        [Paragraph("<b>Preference</b>", bold_body_style), Paragraph("<b>Project Title & Description</b>", bold_body_style)]
+    ]
+    
+    prefs = [
+        ("Preference 1", pref1_title, pref1_desc),
+        ("Preference 2", pref2_title, pref2_desc),
+        ("Preference 3", pref3_title, pref3_desc)
+    ]
+    for label, title, desc in prefs:
+        if title:
+            desc_text = desc if desc else "No description provided."
+            pref_data.append([
+                label,
+                Paragraph(f"<b>{title}</b><br/>{desc_text}", body_style)
+            ])
+        else:
+            pref_data.append([label, Paragraph("No preference selected / not applicable", italic_style)])
+
+    t_pref = Table(pref_data, colWidths=[100, 420])
+    t_pref.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#E5F1F6')),
+        ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+        ('VALIGN', (0,0), (-1,-1), 'TOP'),
+        ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#CCCCCC')),
+        ('PADDING', (0,0), (-1,-1), 5),
+    ]))
+    story.append(t_pref)
+    story.append(Spacer(1, 10))
+
+    # Statement of Purpose
+    story.append(Paragraph("STATEMENT OF PURPOSE (SOP)", section_style))
+    if statement_of_purpose:
+        parts = statement_of_purpose.split('\n\n')
+        for part in parts:
+            lines = part.split('\n')
+            if len(lines) >= 2:
+                story.append(Paragraph(f"<b>{lines[0]}</b>", bold_body_style))
+                story.append(Paragraph(lines[1], body_style))
+                story.append(Spacer(1, 3))
+            else:
+                story.append(Paragraph(part, body_style))
+    else:
+        story.append(Paragraph("No Statement of Purpose submitted.", italic_style))
+
+    story.append(Spacer(1, 15))
+    story.append(Paragraph("<b>Declaration:</b> I hereby declare that the particulars given above are true and correct to the best of my knowledge and belief. In case any information is found to be false, my candidature/internship is liable to be terminated immediately.", bold_body_style))
+    story.append(Spacer(1, 30))
+    story.append(Paragraph("<b>Note:</b> This is a system-generated document. No signature is required.", italic_style))
+
+    doc.build(story)
+    return file_path

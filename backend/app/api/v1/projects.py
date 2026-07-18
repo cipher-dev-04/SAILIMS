@@ -88,6 +88,9 @@ def list_projects(
 ):
     query = db.query(models.Project).filter(models.Project.is_deleted == False)
     
+    if current_user.role.name == "Student":
+        query = query.filter(models.Project.status == "Approved")
+            
     if status_filter:
         query = query.filter(models.Project.status == status_filter)
     if sector_filter:

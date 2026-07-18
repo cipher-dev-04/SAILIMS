@@ -8,7 +8,7 @@ from app.api import deps
 from app.core.config import settings
 from app.models import models
 from app.schemas import schemas
-from app.utils.audit import log_action
+from app.utils.file_validation import validate_and_save_upload
 
 router = APIRouter()
 
@@ -81,19 +81,12 @@ def save_bank_details(
             detail="Student profile not found"
         )
 
-    # Validate file format
-    ext = os.path.splitext(cancelled_cheque.filename)[1].lower()
-    if ext not in [".jpg", ".jpeg", ".png", ".pdf"]:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only PDF and image files (JPG, PNG) are allowed for cancelled cheque upload."
-        )
-
-    # Save file
-    filename = f"{uuid.uuid4()}_{cancelled_cheque.filename}"
-    file_path = os.path.join(settings.UPLOAD_DIR, "cheques", filename)
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(cancelled_cheque.file, buffer)
+    # Validate and save file using helper
+    file_path = validate_and_save_upload(
+        cancelled_cheque,
+        [".jpg", ".jpeg", ".png", ".pdf"],
+        "cheques"
+    )
 
     # Check if bank details already exist
     bank_details = db.query(models.BankDetails).filter(models.BankDetails.student_id == student.id).first()

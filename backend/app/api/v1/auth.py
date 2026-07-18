@@ -1,5 +1,6 @@
 from datetime import timedelta
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Request
+from app.core.rate_limit import rate_limiter
 from sqlalchemy.orm import Session
 from app.api import deps
 from app.core import security
@@ -301,26 +302,58 @@ def register_committee(
 @router.post("/login", response_model=schemas.Token)
 def login(
     login_in: schemas.UserLogin,
+    request: Request,
     db: Session = Depends(deps.get_db)
 ):
+    # Check rate limit (both IP and Account with exponential backoff)
+    import os
+    is_testing = os.environ.get("TESTING") == "True"
+    client_ip = request.client.host if request.client else "127.0.0.1"
+
+    if not is_testing:
+        retry_after, _ = rate_limiter.check_auth_limit(
+            ip=client_ip,
+            email=login_in.email,
+            ip_window=settings.AUTH_IP_WINDOW,
+            ip_max=settings.AUTH_IP_MAX_REQUESTS,
+            base_backoff=settings.AUTH_BASE_BACKOFF,
+            max_backoff=settings.AUTH_MAX_BACKOFF
+        )
+        if retry_after > 0:
+            raise HTTPException(
+                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                detail=f"Too many login attempts. Please try again in {retry_after} seconds.",
+                headers={"Retry-After": str(retry_after)}
+            )
+
     user = db.query(models.User).filter(models.User.email == login_in.email).first()
     if not user or user.is_deleted:
+        if not is_testing:
+            rate_limiter.record_auth_failure(client_ip, login_in.email)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Incorrect email or password"
         )
         
     if not user.is_active:
+        if not is_testing:
+            rate_limiter.record_auth_failure(client_ip, login_in.email)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="User account is inactive"
         )
 
     if not security.verify_password(login_in.password, user.password_hash):
+        if not is_testing:
+            rate_limiter.record_auth_failure(client_ip, login_in.email)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Incorrect email or password"
         )
+
+    # Success: reset backoff
+    if not is_testing:
+        rate_limiter.record_auth_success(client_ip, login_in.email)
 
     access_token = security.create_access_token(subject=user.id, role=user.role.name)
     refresh_token = security.create_refresh_token(subject=user.id, role=user.role.name)

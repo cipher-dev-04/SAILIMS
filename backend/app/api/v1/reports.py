@@ -9,7 +9,7 @@ from app.api import deps
 from app.core.config import settings
 from app.models import models
 from app.schemas import schemas
-from app.utils.audit import log_action
+from app.utils.file_validation import validate_and_save_upload
 
 router = APIRouter()
 
@@ -39,14 +39,6 @@ def upload_monthly_report(
             detail="No active assignment found to submit reports for."
         )
 
-    # Validate file is a PDF
-    ext = os.path.splitext(report_file.filename)[1].lower()
-    if ext != ".pdf":
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only PDF format is allowed for monthly progress reports."
-        )
-
     # Check if a report for this month was already submitted
     existing_report = db.query(models.MonthlyReport).filter(
         models.MonthlyReport.assignment_id == assignment.id,
@@ -59,11 +51,8 @@ def upload_monthly_report(
             detail=f"Report for month {report_month} has already been submitted."
         )
 
-    # Save PDF locally
-    filename = f"report_{assignment.id}_{report_month}_{uuid.uuid4().hex[:8]}.pdf"
-    file_path = os.path.join(settings.UPLOAD_DIR, "reports", filename)
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(report_file.file, buffer)
+    # Validate and save PDF using helper
+    file_path = validate_and_save_upload(report_file, [".pdf"], "reports")
 
     # Create monthly report record
     report = models.MonthlyReport(

@@ -334,7 +334,7 @@ const RegisterStudent = () => {
                   <label className="block text-xs font-bold text-[#0F172A] mb-2 uppercase tracking-wider">Discipline / Sector</label>
                   <select name="discipline" value={formData.discipline} onChange={set}
                     className="w-full px-4 py-3 rounded-xl bg-white border border-[#E2E8F0] text-[#0F172A] text-sm focus:outline-none focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/10 transition">
-                    <option value="IT">IT / Technical / Engineering</option>
+                    <option value="Technical">Technical / Engineering</option>
                     <option value="Management">Management (HR / Finance / Operations)</option>
                   </select>
                 </div>

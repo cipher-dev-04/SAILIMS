@@ -33,18 +33,18 @@ class RoleOut(RoleBase):
 # ─── USER ─────────────────────────────────────────────────────────────────────
 class UserBase(BaseModel):
     email: EmailStr
-    first_name: str
-    last_name: str
-    role_id: int
+    first_name: str = Field(..., min_length=1, max_length=50, pattern=r"^[a-zA-Z\s\.\-']+$")
+    last_name: str = Field(..., min_length=1, max_length=50, pattern=r"^[a-zA-Z\s\.\-']+$")
+    role_id: int = Field(..., ge=1)
 
 class UserCreate(UserBase):
-    password: str
+    password: str = Field(..., min_length=8, max_length=100)
 
 class UserUpdate(BaseModel):
-    first_name: Optional[str] = None
-    last_name: Optional[str] = None
+    first_name: Optional[str] = Field(None, min_length=1, max_length=50, pattern=r"^[a-zA-Z\s\.\-']+$")
+    last_name: Optional[str] = Field(None, min_length=1, max_length=50, pattern=r"^[a-zA-Z\s\.\-']+$")
     email: Optional[EmailStr] = None
-    password: Optional[str] = None
+    password: Optional[str] = Field(None, min_length=8, max_length=100)
     is_active: Optional[bool] = None
 
 class UserOut(UserBase):
@@ -57,18 +57,18 @@ class UserOut(UserBase):
 
 class UserLogin(BaseModel):
     email: EmailStr
-    password: str
+    password: str = Field(..., min_length=8, max_length=100)
 
 # ─── COLLEGE ──────────────────────────────────────────────────────────────────
 class CollegeBase(BaseModel):
-    name: str
-    nirf_rank: int
-    category: str
-    placement_officer_name: Optional[str] = None
+    name: str = Field(..., min_length=3, max_length=150, pattern=r"^[a-zA-Z0-9\s\,\.\-\&\(\)]+$")
+    nirf_rank: int = Field(..., ge=1, le=1000)
+    category: str = Field(..., pattern=r"^(IIT|IIM|Top 50 NIRF)$")
+    placement_officer_name: Optional[str] = Field(None, min_length=2, max_length=100, pattern=r"^[a-zA-Z\s\.\-']+$")
     placement_officer_email: Optional[EmailStr] = None
 
 class CollegeCreate(CollegeBase):
-    password: str
+    password: str = Field(..., min_length=8, max_length=100)
 
 class CollegeOut(CollegeBase):
     id: int
@@ -81,23 +81,23 @@ class CollegeOut(CollegeBase):
 
 # ─── STUDENT ──────────────────────────────────────────────────────────────────
 class StudentBase(BaseModel):
-    enrollment_no: str
-    branch: str
-    discipline: str
-    cgpa: Decimal
-    mobile: str
+    enrollment_no: str = Field(..., min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9\-\/]+$")
+    branch: str = Field(..., min_length=2, max_length=100, pattern=r"^[a-zA-Z\s\-]+$")
+    discipline: str = Field(..., min_length=2, max_length=50, pattern=r"^(Technical|Management|IT)$")
+    cgpa: Decimal = Field(..., ge=0.00, le=10.00)
+    mobile: str = Field(..., pattern=r"^[6-9][0-9]{9}$")
 
 class StudentCreate(StudentBase):
     email: EmailStr
-    password: str
-    first_name: str
-    last_name: str
-    college_id: int
+    password: str = Field(..., min_length=8, max_length=100)
+    first_name: str = Field(..., min_length=1, max_length=50, pattern=r"^[a-zA-Z\s\.\-']+$")
+    last_name: str = Field(..., min_length=1, max_length=50, pattern=r"^[a-zA-Z\s\.\-']+$")
+    college_id: int = Field(..., ge=1)
 
 class StudentUpdate(BaseModel):
-    branch: Optional[str] = None
-    cgpa: Optional[Decimal] = None
-    mobile: Optional[str] = None
+    branch: Optional[str] = Field(None, min_length=2, max_length=100, pattern=r"^[a-zA-Z\s\-]+$")
+    cgpa: Optional[Decimal] = Field(None, ge=0.00, le=10.00)
+    mobile: Optional[str] = Field(None, pattern=r"^[6-9][0-9]{9}$")
 
 class StudentOut(StudentBase):
     id: int
@@ -107,16 +107,51 @@ class StudentOut(StudentBase):
     user: UserOut
     college: CollegeBase
     created_at: datetime
+    applications: Optional[List["ApplicationOut"]] = []
     class Config:
         from_attributes = True
 
-# ─── APPLICATION ──────────────────────────────────────────────────────────────
-class ApplicationBase(BaseModel):
+class ProjectPreferenceOut(BaseModel):
+    id: int
+    title: str
+    description: str
     sector: str
-    statement_of_purpose: str
+    class Config:
+        from_attributes = True
+
+class ApplicationDocumentOut(BaseModel):
+    id: int
+    application_id: int
+    document_type: str
+    file_path: str
+    uploaded_at: datetime
+    class Config:
+        from_attributes = True
+
+class ApplicationBase(BaseModel):
+    sector: str = Field(..., pattern=r"^(Technical|Management|IT)$")
+    statement_of_purpose: str = Field(..., min_length=20, max_length=5000)
 
 class ApplicationCreate(ApplicationBase):
-    pass
+    project_preference_1_id: Optional[int] = Field(None, ge=1)
+    project_preference_2_id: Optional[int] = Field(None, ge=1)
+    project_preference_3_id: Optional[int] = Field(None, ge=1)
+
+# ─── INTERVIEW ────────────────────────────────────────────────────────────────
+class InterviewBase(BaseModel):
+    interview_date: datetime
+    zoom_link: str = Field(..., pattern=r"^https?://[a-zA-Z0-9\-\.]+\.[a-zA-Z]{2,}(/\S*)?$")
+
+class InterviewCreate(InterviewBase):
+    application_id: int = Field(..., ge=1)
+
+class InterviewOut(InterviewBase):
+    id: int
+    application_id: int
+    status: str
+    created_at: datetime
+    class Config:
+        from_attributes = True
 
 class ApplicationOut(ApplicationBase):
     id: int
@@ -126,32 +161,29 @@ class ApplicationOut(ApplicationBase):
     offer_sent_at: Optional[datetime] = None
     offer_action_at: Optional[datetime] = None
     verified_by_college: bool
+    college_shortlisted: bool
+    college_shortlisted_by: Optional[int] = None
+    college_shortlisted_at: Optional[datetime] = None
+    college_rejection_reason: Optional[str] = None
+    college_review_status: str
     created_at: datetime
     student: StudentOut
+    project_preference_1_id: Optional[int] = None
+    project_preference_2_id: Optional[int] = None
+    project_preference_3_id: Optional[int] = None
+    project_preference_1: Optional[ProjectPreferenceOut] = None
+    project_preference_2: Optional[ProjectPreferenceOut] = None
+    project_preference_3: Optional[ProjectPreferenceOut] = None
+    documents: List[ApplicationDocumentOut] = []
+    interview: Optional[InterviewOut] = None
     class Config:
         from_attributes = True
 
 class ApplicationStatusUpdate(BaseModel):
-    status: str
+    status: str = Field(..., pattern=r"^(Draft|Submitted|Pending College Review|Shortlisted by College|Rejected by College|Forwarded to Admin|Verified by Admin|Under Review|Interview Scheduled|Interviewed|Selected|Offer Sent|Offer Accepted|Offer Rejected|Assigned|Completed|Rejected)$")
 
 class OfferAction(BaseModel):
-    action: str
-
-# ─── INTERVIEW ────────────────────────────────────────────────────────────────
-class InterviewBase(BaseModel):
-    interview_date: datetime
-    zoom_link: str
-
-class InterviewCreate(InterviewBase):
-    application_id: int
-
-class InterviewOut(InterviewBase):
-    id: int
-    application_id: int
-    status: str
-    created_at: datetime
-    class Config:
-        from_attributes = True
+    action: str = Field(..., pattern=r"^(Accept|Reject)$")
 
 class InterviewScoreCreate(BaseModel):
     score: Decimal = Field(..., ge=0.00, le=10.00)
@@ -191,17 +223,17 @@ class PlantOut(PlantBase):
 
 # ─── GUIDE ────────────────────────────────────────────────────────────────────
 class GuideBase(BaseModel):
-    employee_id: str
-    designation: str
-    grade: str
-    plant_id: int
-    department: str
+    employee_id: str = Field(..., min_length=3, max_length=20, pattern=r"^[a-zA-Z0-9]+$")
+    designation: str = Field(..., min_length=2, max_length=100, pattern=r"^[a-zA-Z\s\-]+$")
+    grade: str = Field(..., min_length=1, max_length=10, pattern=r"^[E|M|C|F][0-9]+$")
+    plant_id: int = Field(..., ge=1)
+    department: str = Field(..., min_length=2, max_length=100, pattern=r"^[a-zA-Z\s\-\&]+$")
 
 class GuideCreate(GuideBase):
     email: EmailStr
-    password: str
-    first_name: str
-    last_name: str
+    password: str = Field(..., min_length=8, max_length=100)
+    first_name: str = Field(..., min_length=1, max_length=50, pattern=r"^[a-zA-Z\s\.\-']+$")
+    last_name: str = Field(..., min_length=1, max_length=50, pattern=r"^[a-zA-Z\s\.\-']+$")
 
 class GuideOut(GuideBase):
     id: int
@@ -213,13 +245,13 @@ class GuideOut(GuideBase):
 
 # ─── PROJECT ──────────────────────────────────────────────────────────────────
 class ProjectBase(BaseModel):
-    title: str
-    description: str
-    sector: str
-    max_interns: int
+    title: str = Field(..., min_length=3, max_length=150, pattern=r"^[a-zA-Z0-9\s\,\.\-\&\:\'\(\)]+$")
+    description: str = Field(..., min_length=10, max_length=2000)
+    sector: str = Field(..., pattern=r"^(Technical|Management|IT)$")
+    max_interns: int = Field(..., ge=1, le=100)
 
 class ProjectCreate(ProjectBase):
-    plant_id: int
+    plant_id: int = Field(..., ge=1)
 
 class ProjectOut(ProjectBase):
     id: int
@@ -235,29 +267,29 @@ class ProjectOut(ProjectBase):
         from_attributes = True
 
 class ProjectApproval(BaseModel):
-    status: str
-    remarks: Optional[str] = None
+    status: str = Field(..., pattern=r"^(Approved|Rejected)$")
+    remarks: Optional[str] = Field(None, max_length=1000)
 
 class CommitteeReviewCreate(BaseModel):
-    status: str
-    comments: str
+    status: str = Field(..., pattern=r"^(Recommended|Not Recommended)$")
+    comments: str = Field(..., min_length=10, max_length=1000)
 
 class DirectorApprovalCreate(BaseModel):
-    status: str
-    comments: Optional[str] = None
+    status: str = Field(..., pattern=r"^(Approved|Rejected)$")
+    comments: Optional[str] = Field(None, max_length=1000)
 
 # ─── ASSIGNMENT ───────────────────────────────────────────────────────────────
 class AssignmentBase(BaseModel):
     start_date: date
     end_date: date
-    stipend_amount: Decimal
+    stipend_amount: Decimal = Field(..., ge=0.00, le=100000.00)
 
 class AssignmentCreate(AssignmentBase):
-    application_id: int
-    project_id: int
-    guide_id: int
-    plant_id: int
-    unit_id: int
+    application_id: int = Field(..., ge=1)
+    project_id: int = Field(..., ge=1)
+    guide_id: int = Field(..., ge=1)
+    plant_id: int = Field(..., ge=1)
+    unit_id: int = Field(..., ge=1)
 
 class AssignmentOut(AssignmentBase):
     id: int
@@ -280,9 +312,9 @@ class AssignmentOut(AssignmentBase):
 # ─── ATTENDANCE ───────────────────────────────────────────────────────────────
 class AttendanceMark(BaseModel):
     date: date
-    status: str
-    latitude: Optional[Decimal] = None
-    longitude: Optional[Decimal] = None
+    status: str = Field(..., pattern=r"^(Present|Absent)$")
+    latitude: Optional[Decimal] = Field(None, ge=-90.0, le=90.0)
+    longitude: Optional[Decimal] = Field(None, ge=-180.0, le=180.0)
 
 class AttendanceOut(BaseModel):
     id: int
@@ -299,7 +331,7 @@ class AttendanceOut(BaseModel):
         from_attributes = True
 
 class AttendanceOverride(BaseModel):
-    status: str
+    status: str = Field(..., pattern=r"^(Present|Absent)$")
 
 # ─── MONTHLY REPORT ───────────────────────────────────────────────────────────
 class MonthlyReportOut(BaseModel):
@@ -318,10 +350,10 @@ class MonthlyReportOut(BaseModel):
 
 # ─── GUIDE REMARKS ────────────────────────────────────────────────────────────
 class GuideRemarksCreate(BaseModel):
-    remarks: str
-    rating: str
-    evaluation_type: str
-    report_id: Optional[int] = None
+    remarks: str = Field(..., min_length=1, max_length=1000)
+    rating: str = Field(..., pattern=r"^(Excellent|Good|Satisfactory|Unsatisfactory)$")
+    evaluation_type: str = Field(..., pattern=r"^(Midterm|Final)$")
+    report_id: Optional[int] = Field(None, ge=1)
 
 class GuideRemarksOut(BaseModel):
     id: int
@@ -337,12 +369,12 @@ class GuideRemarksOut(BaseModel):
 
 # ─── BANK DETAILS ─────────────────────────────────────────────────────────────
 class BankDetailsBase(BaseModel):
-    account_holder_name: str
-    bank_name: str
-    account_number: str
-    ifsc_code: str
-    branch_name: str
-    pan_number: str
+    account_holder_name: str = Field(..., min_length=3, max_length=100, pattern=r"^[a-zA-Z\s\-\']+$")
+    bank_name: str = Field(..., min_length=3, max_length=100, pattern=r"^[a-zA-Z\s\-\&\']+$")
+    account_number: str = Field(..., min_length=9, max_length=18, pattern=r"^[0-9]+$")
+    ifsc_code: str = Field(..., pattern=r"^[A-Z]{4}0[A-Z0-9]{6}$")
+    branch_name: str = Field(..., min_length=3, max_length=100, pattern=r"^[a-zA-Z0-9\s\,\.\-\(\)]+$")
+    pan_number: str = Field(..., pattern=r"^[A-Z]{5}[0-9]{4}[A-Z]{1}$")
 
 class BankDetailsCreate(BankDetailsBase):
     pass
@@ -372,7 +404,7 @@ class PaymentNotificationOut(BaseModel):
         from_attributes = True
 
 class PaymentDisburse(BaseModel):
-    payment_reference_no: str
+    payment_reference_no: str = Field(..., min_length=5, max_length=50, pattern=r"^[a-zA-Z0-9\-]+$")
 
 # ─── CERTIFICATE ──────────────────────────────────────────────────────────────
 class CertificateOut(BaseModel):
@@ -435,3 +467,5 @@ class StudentVerificationCreate(BaseModel):
 class HRDRemarksCreate(BaseModel):
     remarks: str
     recommendation: str
+
+StudentOut.model_rebuild()

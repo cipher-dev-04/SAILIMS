@@ -87,7 +87,7 @@ const GuideProjects = () => {
               <label className="block text-slate-400 mb-1 font-semibold">Sector</label>
               <select value={form.sector} onChange={e => set('sector', e.target.value)}
                 className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none">
-                <option value="IT">IT / Technical</option>
+                <option value="Technical">Technical</option>
                 <option value="Management">Management</option>
               </select>
             </div>

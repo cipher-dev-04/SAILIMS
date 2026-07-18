@@ -77,6 +77,9 @@ CREATE TABLE IF NOT EXISTS applications (
     status              ENUM('Draft','Submitted','Under Review','Interview Scheduled','Interviewed',
                              'Selected','Rejected','Offer Sent','Offer Accepted','Offer Rejected',
                              'Assigned','Completed') DEFAULT 'Draft',
+    project_preference_1_id INT NULL,
+    project_preference_2_id INT NULL,
+    project_preference_3_id INT NULL,
     offer_letter_url    VARCHAR(255),
     offer_sent_at       TIMESTAMP NULL DEFAULT NULL,
     offer_action_at     TIMESTAMP NULL DEFAULT NULL,
@@ -85,6 +88,9 @@ CREATE TABLE IF NOT EXISTS applications (
     created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (student_id) REFERENCES students(id),
+    FOREIGN KEY (project_preference_1_id) REFERENCES projects(id),
+    FOREIGN KEY (project_preference_2_id) REFERENCES projects(id),
+    FOREIGN KEY (project_preference_3_id) REFERENCES projects(id),
     INDEX idx_application_status (status),
     INDEX idx_application_student (student_id)
 );
@@ -93,7 +99,7 @@ CREATE TABLE IF NOT EXISTS applications (
 CREATE TABLE IF NOT EXISTS application_documents (
     id             INT AUTO_INCREMENT PRIMARY KEY,
     application_id INT NOT NULL,
-    document_type  ENUM('Resume','ID_Proof','Photograph','Placement_Letter','Authorization_Doc') NOT NULL,
+    document_type  VARCHAR(50) NOT NULL,
     file_path      VARCHAR(255) NOT NULL,
     uploaded_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (application_id) REFERENCES applications(id)

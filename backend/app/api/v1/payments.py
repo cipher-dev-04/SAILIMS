@@ -30,7 +30,7 @@ def list_payments(
         if current_user.role.name == "Admin MTI":
             query = query.join(models.Assignment).filter(models.Assignment.project.has(sector="Management"))
         elif current_user.role.name == "Admin SDTD":
-            query = query.join(models.Assignment).filter(models.Assignment.project.has(sector="IT"))
+            query = query.join(models.Assignment).filter(models.Assignment.project.has(models.Project.sector.in_(["Technical", "IT"])))
     elif current_user.role.name == "Plant/Unit HRD":
         # HRD sees their plant payments
         pass

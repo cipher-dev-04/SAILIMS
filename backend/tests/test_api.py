@@ -1,17 +1,19 @@
+import os
+os.environ["TESTING"] = "True"
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 import sys
-import os
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.main import app
-from app.core.database import Base, get_db
+from app.core.database import Base
+from app.api.deps import get_db
 
 # Create sqlite database for testing
-SQLALCHEMY_DATABASE_URL = "sqlite:///./test.db"
+SQLALCHEMY_DATABASE_URL = "sqlite:///./test_api.db"
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
 )
@@ -28,6 +30,7 @@ def override_get_db():
 app.dependency_overrides[get_db] = override_get_db
 
 # Setup tables
+Base.metadata.drop_all(bind=engine)
 Base.metadata.create_all(bind=engine)
 
 client = TestClient(app)
@@ -63,7 +66,7 @@ def test_register_college_validation():
         "password": "SecurePassword123"
     }
     response = client.post("/api/v1/auth/register/college", json=payload)
-    assert response.status_code == 201
+    assert response.status_code == 201, f"Response error: {response.text}"
     assert response.json()["name"] == "Eligible IIT Delhi"
 
 def test_register_college_ineligible():

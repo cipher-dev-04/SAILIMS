@@ -70,6 +70,10 @@ def list_interviews(
     current_user: models.User = Depends(deps.RoleChecker(["Admin MTI", "Admin SDTD", "Selection Committee"]))
 ):
     query = db.query(models.Interview)
+    if current_user.role.name == "Selection Committee":
+        query = query.join(models.Application).filter(
+            models.Application.status.in_(["Verified by Admin", "Interview Scheduled", "Interviewed", "Selected"])
+        )
     if status_filter:
         query = query.filter(models.Interview.status == status_filter)
     

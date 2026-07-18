@@ -37,6 +37,18 @@ class Settings:
     GUIDE_RAJESH_EMAIL: str = os.getenv("GUIDE_RAJESH_EMAIL", "guide.rajesh@sail.co.in")
     GUIDE_RAJESH_PASSWORD: str = os.getenv("GUIDE_RAJESH_PASSWORD", "GuideRajesh@123")
 
+    # Rate Limiting Configurations (Configurable via env vars)
+    AUTH_IP_WINDOW: int = int(os.getenv("AUTH_IP_WINDOW", "60"))
+    AUTH_IP_MAX_REQUESTS: int = int(os.getenv("AUTH_IP_MAX_REQUESTS", "5"))
+    AUTH_BASE_BACKOFF: float = float(os.getenv("AUTH_BASE_BACKOFF", "2.0"))
+    AUTH_MAX_BACKOFF: float = float(os.getenv("AUTH_MAX_BACKOFF", "300.0"))
+    
+    PUBLIC_WINDOW: int = int(os.getenv("PUBLIC_WINDOW", "60"))
+    PUBLIC_MAX_REQUESTS: int = int(os.getenv("PUBLIC_MAX_REQUESTS", "30"))
+    
+    AUTHED_WINDOW: int = int(os.getenv("AUTHED_WINDOW", "60"))
+    AUTHED_MAX_REQUESTS: int = int(os.getenv("AUTHED_MAX_REQUESTS", "100"))
+
 settings = Settings()
 
 # Ensure storage directory exists
@@ -50,3 +62,6 @@ os.makedirs(os.path.join(settings.UPLOAD_DIR, "reports"), exist_ok=True)
 os.makedirs(os.path.join(settings.UPLOAD_DIR, "cheques"), exist_ok=True)
 os.makedirs(os.path.join(settings.UPLOAD_DIR, "certificates"), exist_ok=True)
 os.makedirs(os.path.join(settings.UPLOAD_DIR, "offers"), exist_ok=True)
+os.makedirs(os.path.join(settings.UPLOAD_DIR, "college_ids"), exist_ok=True)
+os.makedirs(os.path.join(settings.UPLOAD_DIR, "aadhar_cards"), exist_ok=True)
+os.makedirs(os.path.join(settings.UPLOAD_DIR, "applications"), exist_ok=True)

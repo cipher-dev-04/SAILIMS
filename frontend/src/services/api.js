@@ -93,6 +93,7 @@ export const studentsAPI = {
   getMyBankDetails: () => api.get('/students/bank-details'),
   list: (params) => api.get('/students', { params }),
   get: (id) => api.get(`/students/${id}`),
+  me: () => api.get('/students/me'),
 };
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -113,6 +114,7 @@ export const applicationsAPI = {
       headers: { 'Content-Type': 'multipart/form-data' },
     }),
   offerAction: (id, action) => api.post(`/applications/${id}/offer/action`, { action }),
+  delete: (id) => api.delete(`/applications/${id}`),
 };
 
 // ════════════════════════════════════════════════════════════════════════════
