@@ -14,6 +14,7 @@ const DirectorProjects = () => {
   const [msg, setMsg] = useState({ text: '', type: '' });
   const [filter, setFilter] = useState('Pending Director Approval');
   const [commentsMap, setCommentsMap] = useState({});
+  const [projectTypes, setProjectTypes] = useState({});
 
   const load = async () => {
     setLoading(true);
@@ -33,8 +34,9 @@ const DirectorProjects = () => {
   const handleDecision = async (projId, status) => {
     setMsg({ text: '', type: '' });
     const comments = commentsMap[projId] || '';
+    const project_type = projectTypes[projId] || 'Stipendiary';
     try {
-      await projectsAPI.directorApprove(projId, { status, comments });
+      await projectsAPI.directorApprove(projId, { status, comments, project_type });
       setMsg({ text: `Project ${status.toLowerCase()} successfully!`, type: 'success' });
       setCommentsMap(c => ({ ...c, [projId]: '' }));
       load();
@@ -117,14 +119,29 @@ const DirectorProjects = () => {
                     <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500">{proj.sector}</span>
                   </div>
                   <p className="text-xs text-slate-500 mt-1 line-clamp-2">{proj.description}</p>
+                  {proj.tech_stack && (
+                    <p className="text-[10px] text-indigo-650 mt-1"><b>Tech Stack Needed:</b> {proj.tech_stack}</p>
+                  )}
                   <p className="text-xs text-slate-400 mt-1">
                     Guide: {proj.guide?.user?.first_name} {proj.guide?.user?.last_name} ({proj.guide?.grade}) ·
                     Plant: {proj.plant?.name} · Max Interns: {proj.max_interns}
+                    {proj.project_type && ` · Type: ${proj.project_type}`}
                   </p>
                 </div>
 
                 {proj.status === 'Pending Director Approval' && (
                   <div className="flex flex-col gap-2 min-w-[220px]">
+                    <div className="space-y-1">
+                      <label className="block text-[10px] font-bold text-slate-400 uppercase">Project Funding Type</label>
+                      <select
+                        value={projectTypes[proj.id] || 'Stipendiary'}
+                        onChange={e => setProjectTypes(prev => ({ ...prev, [proj.id]: e.target.value }))}
+                        className="w-full px-2 py-1.5 border border-slate-200 rounded-lg text-xs bg-white focus:outline-none"
+                      >
+                        <option value="Stipendiary">Stipendiary (Paid)</option>
+                        <option value="Honorary">Honorary (Unpaid)</option>
+                      </select>
+                    </div>
                     <textarea
                       value={commentsMap[proj.id] || ''}
                       onChange={e => setCommentsMap(c => ({ ...c, [proj.id]: e.target.value }))}

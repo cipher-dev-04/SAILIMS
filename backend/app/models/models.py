@@ -224,6 +224,8 @@ class Project(Base):
     plant_id = Column(Integer, ForeignKey("plants.id"), nullable=False)
     status = Column(String(50), default="Draft") # 'Draft', 'Pending HRD Approval', 'Approved', 'Rejected'
     max_interns = Column(Integer, default=1)
+    project_type = Column(String(50), nullable=True) # 'Stipendiary', 'Honorary'
+    tech_stack = Column(String(500), nullable=True)
     approved_by = Column(Integer, ForeignKey("users.id"), nullable=True)
     approved_at = Column(DateTime, nullable=True)
     is_deleted = Column(Boolean, default=False)

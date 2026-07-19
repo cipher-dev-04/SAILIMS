@@ -186,7 +186,7 @@ const AdminApplications = () => {
                   </div>
 
                   {/* Schedule Interview */}
-                  {['Verified by Admin', 'Under Review', 'Selected'].includes(app.status) && (
+                  {['Forwarded to Admin', 'Verified by Admin', 'Under Review', 'Selected'].includes(app.status) && (
                     <div>
                       <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Schedule Interview</p>
                       <div className="flex flex-wrap gap-3 items-end">

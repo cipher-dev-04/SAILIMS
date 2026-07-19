@@ -39,13 +39,6 @@ def create_project_proposal(
             detail="Project Guide profile not found"
         )
         
-    # Ensure project is proposed for the guide's assigned plant
-    if guide.plant_id != project_in.plant_id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="You can only propose projects for your own assigned SAIL plant."
-        )
-
     # Validate plant exists
     plant = db.query(models.Plant).filter(models.Plant.id == project_in.plant_id).first()
     if not plant:
@@ -62,7 +55,8 @@ def create_project_proposal(
         guide_id=guide.id,
         plant_id=project_in.plant_id,
         status="Pending HRD Approval", # Starts as pending for HRD
-        max_interns=project_in.max_interns
+        max_interns=project_in.max_interns,
+        tech_stack=project_in.tech_stack
     )
     db.add(project)
     db.commit()
@@ -280,6 +274,8 @@ def director_approve_project(
 
     old_status = project.status
     project.status = "Approved" if approval.status == "Approved" else "Rejected"
+    if approval.status == "Approved":
+        project.project_type = approval.project_type or "Stipendiary"
     project.approved_by = current_user.id
     project.approved_at = datetime.utcnow()
 
@@ -350,10 +346,20 @@ def update_project(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found or not owned by you")
     if project.status not in ["Draft", "Rejected"]:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Only Draft or Rejected projects can be edited")
+    
+    plant = db.query(models.Plant).filter(models.Plant.id == project_in.plant_id).first()
+    if not plant:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Plant not found"
+        )
+
     project.title = project_in.title
     project.description = project_in.description
     project.sector = project_in.sector
+    project.plant_id = project_in.plant_id
     project.max_interns = project_in.max_interns
+    project.tech_stack = project_in.tech_stack
     project.status = "Pending HRD Approval"
     db.commit()
     db.refresh(project)

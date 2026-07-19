@@ -8,7 +8,7 @@ from app.utils.audit import log_action
 
 router = APIRouter()
 
-@router.post("", response_model=schemas.InterviewOut, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=schemas.InterviewWithApplicationOut, status_code=status.HTTP_201_CREATED)
 def schedule_interview(
     interview_in: schemas.InterviewCreate,
     db: Session = Depends(deps.get_db),
@@ -63,23 +63,28 @@ def schedule_interview(
 
     return interview
 
-@router.get("", response_model=List[schemas.InterviewOut])
+@router.get("", response_model=List[schemas.InterviewWithApplicationOut])
 def list_interviews(
     status_filter: Optional[str] = None,
     db: Session = Depends(deps.get_db),
     current_user: models.User = Depends(deps.RoleChecker(["Admin MTI", "Admin SDTD", "Selection Committee"]))
 ):
-    query = db.query(models.Interview)
+    query = db.query(models.Interview).join(models.Application)
     if current_user.role.name == "Selection Committee":
-        query = query.join(models.Application).filter(
+        query = query.filter(
             models.Application.status.in_(["Verified by Admin", "Interview Scheduled", "Interviewed", "Selected"])
         )
+    elif current_user.role.name == "Admin MTI":
+        query = query.filter(models.Application.sector == "Management")
+    elif current_user.role.name == "Admin SDTD":
+        query = query.filter(models.Application.sector.in_(["Technical", "IT"]))
+        
     if status_filter:
         query = query.filter(models.Interview.status == status_filter)
     
     return query.all()
 
-@router.get("/{id}", response_model=schemas.InterviewOut)
+@router.get("/{id}", response_model=schemas.InterviewWithApplicationOut)
 def get_interview(
     id: int,
     db: Session = Depends(deps.get_db),
@@ -189,7 +194,7 @@ def super_admin_edit_score(
     )
     return score_record
 
-@router.post("/{id}/cancel", response_model=schemas.InterviewOut)
+@router.post("/{id}/cancel", response_model=schemas.InterviewWithApplicationOut)
 def cancel_interview(
     id: int,
     db: Session = Depends(deps.get_db),

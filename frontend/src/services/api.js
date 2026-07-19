@@ -25,6 +25,20 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (error.response && error.response.data && error.response.data.detail) {
+      const detail = error.response.data.detail;
+      if (Array.isArray(detail)) {
+        error.response.data.detail = detail
+          .map((err) => {
+            const loc = err.loc ? err.loc.join('.') : '';
+            return `${loc ? loc + ': ' : ''}${err.msg}`;
+          })
+          .join(', ');
+      } else if (typeof detail === 'object' && detail !== null) {
+        error.response.data.detail = JSON.stringify(detail);
+      }
+    }
+
     const originalRequest = error.config;
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
@@ -155,6 +169,7 @@ export const assignmentsAPI = {
   list: (params) => api.get('/assignments', { params }),
   get: (id) => api.get(`/assignments/${id}`),
   getMyAssignment: () => api.get('/assignments/me'),
+  update: (id, data) => api.put(`/assignments/${id}`, data),
   complete: (id) => api.post(`/assignments/${id}/complete`),
   terminate: (id, reason) => api.post(`/assignments/${id}/terminate`, { reason }),
 };

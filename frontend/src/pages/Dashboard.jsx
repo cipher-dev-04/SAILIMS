@@ -444,7 +444,7 @@ const Dashboard = () => {
                     ❌ <strong>Rejection Reason:</strong> {app.college_rejection_reason}
                   </div>
                 )}
-                {app.interview && (
+                {app.interview && !['Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) && (
                   <div className="mt-4 p-4 bg-indigo-50/50 border border-indigo-200 text-indigo-900 rounded-2xl text-xs space-y-2 max-w-md">
                     <p className="font-bold text-indigo-950 flex items-center gap-1.5 text-sm">
                       🎥 Interview Scheduled
@@ -458,7 +458,7 @@ const Dashboard = () => {
                         rel="noopener noreferrer"
                         className="text-blue-600 hover:text-blue-800 underline font-bold"
                       >
-                        Launch Zoom Meeting
+                        Launch Meeting
                       </a>
                     </p>
                   </div>
@@ -500,9 +500,9 @@ const Dashboard = () => {
           {renderModuleCard({
             title: "Bank Details",
             description: "Submit/update your bank details for monthly stipend disbursement.",
-            isCardLocked: !isApproved,
-            lockedReason: "Your application is under review. Bank details can only be added after your application has been approved.",
-            tooltipText: "Complete your application and wait for Admin approval to access this section.",
+            isCardLocked: !assignment,
+            lockedReason: "Bank details will be enabled once your project and guide has been assigned by the Admin.",
+            tooltipText: "Locked until project allocation.",
             activeContent: (
               <div className="flex items-center justify-between">
                 <span className="text-xs text-slate-600 font-semibold text-emerald-600">✓ Access Unlocked</span>
@@ -517,12 +517,10 @@ const Dashboard = () => {
           {renderModuleCard({
             title: "Daily Attendance",
             description: "Mark daily present or request leaves for your matched project duration.",
-            isCardLocked: !isApproved,
-            lockedReason: "Attendance will be enabled after your internship has been officially approved and assigned.",
-            tooltipText: "Available after internship approval and project allocation.",
-            activeContent: !assignment ? (
-              <p className="text-xs text-slate-500 italic">Awaiting project allocation to enable attendance marking.</p>
-            ) : (
+            isCardLocked: !assignment,
+            lockedReason: "Attendance will be enabled once your project and guide has been assigned by the Admin.",
+            tooltipText: "Locked until project allocation.",
+            activeContent: (
               <div className="space-y-4">
                 <p className="text-[11px] text-slate-400">Marking logs your IP address and GPS coordinates.</p>
                 <div className="flex gap-3">
@@ -545,12 +543,10 @@ const Dashboard = () => {
           {renderModuleCard({
             title: "Daily Activity Log",
             description: "Keep a record of your daily activities, tasks, and project updates.",
-            isCardLocked: !isApproved,
+            isCardLocked: !assignment,
             lockedReason: "Activity logging is available only after project allocation.",
-            tooltipText: "This feature will be enabled after project allocation.",
-            activeContent: !assignment ? (
-              <p className="text-xs text-slate-500 italic">Awaiting project allocation to enable activity logging.</p>
-            ) : (
+            tooltipText: "Locked until project allocation.",
+            activeContent: (
               <div className="flex items-center justify-between">
                 <span className="text-xs text-slate-600 font-semibold text-emerald-600">✓ Daily Activity Log Active</span>
                 <span className="text-[11px] bg-indigo-50 border border-indigo-200 text-indigo-700 px-2.5 py-1 rounded-full font-bold">
@@ -564,12 +560,10 @@ const Dashboard = () => {
           {renderModuleCard({
             title: "Report Submission",
             description: "Submit monthly progress reports for your Guide and HRD approval.",
-            isCardLocked: !isApproved,
-            lockedReason: "You can submit reports only after your internship begins.",
-            tooltipText: "This feature will be enabled after your internship officially starts.",
-            activeContent: !assignment ? (
-              <p className="text-xs text-slate-500 italic">Awaiting project allocation to enable report submission.</p>
-            ) : (
+            isCardLocked: !assignment,
+            lockedReason: "Report submission will be enabled once your project and guide has been assigned by the Admin.",
+            tooltipText: "Locked until project allocation.",
+            activeContent: (
               <div className="space-y-4">
                 <form onSubmit={handleReportSubmit} className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
@@ -594,9 +588,9 @@ const Dashboard = () => {
           {renderModuleCard({
             title: "Internship Assignment",
             description: "Your matched project, guide, and SAIL plant allocation details.",
-            isCardLocked: !isApproved,
-            lockedReason: "Allocation details will be displayed here once project matching is complete.",
-            tooltipText: "Internship assignment details are locked until approval.",
+            isCardLocked: false,
+            lockedReason: "",
+            tooltipText: "",
             activeContent: !assignment ? (
               <p className="text-xs text-slate-500 italic">Matching in progress by SAIL Administrator.</p>
             ) : (
@@ -1152,7 +1146,7 @@ const Dashboard = () => {
 
         <div className="grid md:grid-cols-2 gap-6">
           {/* Propose a Project */}
-          <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
+          {/*<div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
             <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-4">Propose new project</h3>
             <form onSubmit={handleCreateProject} className="space-y-4 text-xs">
               <div>
@@ -1667,13 +1661,13 @@ const Dashboard = () => {
                     onClick={() => handleDirectorDecision(proj.id, 'Approved')}
                     className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded font-semibold text-[10px] cursor-pointer"
                   >
-                    Final Approve
+                    
                   </button>
                   <button
                     onClick={() => handleDirectorDecision(proj.id, 'Rejected')}
                     className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded font-semibold text-[10px] cursor-pointer"
                   >
-                    Reject
+                    
                   </button>
                 </div>
               </div>
@@ -1727,7 +1721,7 @@ const Dashboard = () => {
         </div>
 
         <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
-          <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-4">Projects Pending PEC Evaluation</h3>
+          {/*<h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-4">Projects Pending PEC Evaluation</h3>*/}
           <div className="space-y-3 max-h-[400px] overflow-y-auto">
             {pendingProjects.map(proj => (
               <div key={proj.id} className="p-4 border border-slate-100 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs hover:bg-slate-50">

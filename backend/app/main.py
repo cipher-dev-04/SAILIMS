@@ -187,27 +187,30 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
             status_code=403,
             content={"message": "Access denied. Your internship application has not yet been approved."}
         )
-        return add_cors_headers(request, response)
-    return JSONResponse(
-        status_code=exc.status_code,
-        content={"detail": exc.detail}
-    )
+    else:
+        response = JSONResponse(
+            status_code=exc.status_code,
+            content={"detail": exc.detail}
+        )
+    return add_cors_headers(request, response)
 
 @app.exception_handler(SQLAlchemyError)
 async def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError):
     logger.exception(f"Database error occurred on path {request.url.path}: {exc}")
-    return JSONResponse(
+    response = JSONResponse(
         status_code=500,
         content={"detail": "A database error occurred while processing your request. All details have been logged."}
     )
+    return add_cors_headers(request, response)
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.exception(f"Unhandled runtime error on path {request.url.path}: {exc}")
-    return JSONResponse(
+    response = JSONResponse(
         status_code=500,
         content={"detail": "An internal server error occurred. All details have been logged."}
     )
+    return add_cors_headers(request, response)
 
 # Mount local storage folder to allow static file serving (for viewing resumes, cheques, certificates)
 if not os.path.exists(settings.UPLOAD_DIR):
@@ -241,4 +244,30 @@ def read_root():
 def startup_event():
     # Make sure database tables are created on startup if they don't exist
     Base.metadata.create_all(bind=engine)
+    
+    # Simple self-healing migrations for new columns
+    from sqlalchemy import text
+    from app.core.database import SessionLocal
+    db = SessionLocal()
+    try:
+        # Check and add project_type column
+        try:
+            db.execute(text("SELECT project_type FROM projects LIMIT 1"))
+        except Exception:
+            db.execute(text("ALTER TABLE projects ADD COLUMN project_type VARCHAR(50) NULL"))
+            db.commit()
+            print("Migration: Added project_type column to projects table.")
+            
+        # Check and add tech_stack column
+        try:
+            db.execute(text("SELECT tech_stack FROM projects LIMIT 1"))
+        except Exception:
+            db.execute(text("ALTER TABLE projects ADD COLUMN tech_stack VARCHAR(500) NULL"))
+            db.commit()
+            print("Migration: Added tech_stack column to projects table.")
+    except Exception as e:
+        print("Migration error:", e)
+    finally:
+        db.close()
+
     print("Database tables validated/created on startup.")

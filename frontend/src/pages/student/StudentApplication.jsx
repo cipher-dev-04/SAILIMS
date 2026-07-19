@@ -278,7 +278,7 @@ const ApplicationWizard = ({ existingDraft, onCreated, onCancel }) => {
                         <option value="">-- Select Project --</option>
                         {approvedProjects.map(proj => (
                           <option key={proj.id} value={proj.id}>
-                            {proj.title} ({proj.plant?.name})
+                            {proj.title} ({proj.plant?.name}) {proj.project_type ? `[${proj.project_type}]` : ''}
                           </option>
                         ))}
                       </select>
@@ -703,11 +703,21 @@ const StudentApplication = () => {
               <div key={proj.id} className="border border-slate-100 rounded-xl p-4 bg-slate-50/50 hover:bg-slate-50 transition-colors">
                 <div className="flex justify-between items-start gap-2">
                   <h4 className="font-bold text-xs text-slate-800">{proj.title}</h4>
-                  <span className="px-2 py-0.5 rounded-full text-[8px] font-bold bg-teal-50 text-teal-700 shrink-0">
-                    Approved
-                  </span>
+                  <div className="flex gap-1.5 shrink-0">
+                    {proj.project_type && (
+                      <span className={`px-2 py-0.5 rounded-full text-[8px] font-bold border ${proj.project_type === 'Honorary' ? 'bg-slate-50 text-slate-600 border-slate-205' : 'bg-teal-50 text-teal-700 border-teal-200'}`}>
+                        {proj.project_type}
+                      </span>
+                    )}
+                    <span className="px-2 py-0.5 rounded-full text-[8px] font-bold bg-slate-50 text-slate-500 border border-slate-200">
+                      Approved
+                    </span>
+                  </div>
                 </div>
                 <p className="text-[10px] text-slate-500 mt-2 line-clamp-3 leading-relaxed">{proj.description}</p>
+                {proj.tech_stack && (
+                  <p className="text-[10px] text-indigo-650 mt-1.5"><b>Tech Stack:</b> {proj.tech_stack}</p>
+                )}
                 <div className="flex items-center gap-4 mt-3 pt-2 border-t border-slate-200/60 text-[9px] text-slate-400 font-semibold">
                   <span>Plant: {proj.plant?.name}</span>
                   <span>Guide: {proj.guide?.user?.first_name} {proj.guide?.user?.last_name}</span>

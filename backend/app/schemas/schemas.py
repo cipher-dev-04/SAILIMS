@@ -82,10 +82,10 @@ class CollegeOut(CollegeBase):
 # ─── STUDENT ──────────────────────────────────────────────────────────────────
 class StudentBase(BaseModel):
     enrollment_no: str = Field(..., min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9\-\/]+$")
-    branch: str = Field(..., min_length=2, max_length=100, pattern=r"^[a-zA-Z\s\-]+$")
+    branch: str = Field(..., min_length=2, max_length=100, pattern=r"^[a-zA-Z0-9\s\-\(\)\&]+$")
     discipline: str = Field(..., min_length=2, max_length=50, pattern=r"^(Technical|Management|IT)$")
     cgpa: Decimal = Field(..., ge=0.00, le=10.00)
-    mobile: str = Field(..., pattern=r"^[6-9][0-9]{9}$")
+    mobile: str = Field(..., pattern=r"^\+?[0-9\s\-]{9,15}$")
 
 class StudentCreate(StudentBase):
     email: EmailStr
@@ -95,9 +95,9 @@ class StudentCreate(StudentBase):
     college_id: int = Field(..., ge=1)
 
 class StudentUpdate(BaseModel):
-    branch: Optional[str] = Field(None, min_length=2, max_length=100, pattern=r"^[a-zA-Z\s\-]+$")
+    branch: Optional[str] = Field(None, min_length=2, max_length=100, pattern=r"^[a-zA-Z0-9\s\-\(\)\&]+$")
     cgpa: Optional[Decimal] = Field(None, ge=0.00, le=10.00)
-    mobile: Optional[str] = Field(None, pattern=r"^[6-9][0-9]{9}$")
+    mobile: Optional[str] = Field(None, pattern=r"^\+?[0-9\s\-]{9,15}$")
 
 class StudentSimpleOut(StudentBase):
     id: int
@@ -118,6 +118,8 @@ class ProjectPreferenceOut(BaseModel):
     title: str
     description: str
     sector: str
+    tech_stack: Optional[str] = None
+    project_type: Optional[str] = None
     class Config:
         from_attributes = True
 
@@ -154,6 +156,9 @@ class InterviewOut(InterviewBase):
     created_at: datetime
     class Config:
         from_attributes = True
+
+class InterviewWithApplicationOut(InterviewOut):
+    application: Optional['ApplicationOut'] = None
 
 class ApplicationOut(ApplicationBase):
     id: int
@@ -251,6 +256,7 @@ class ProjectBase(BaseModel):
     description: str = Field(..., min_length=10, max_length=2000)
     sector: str = Field(..., pattern=r"^(Technical|Management|IT)$")
     max_interns: int = Field(..., ge=1, le=100)
+    tech_stack: Optional[str] = Field(None, max_length=500)
 
 class ProjectCreate(ProjectBase):
     plant_id: int = Field(..., ge=1)
@@ -265,6 +271,7 @@ class ProjectOut(ProjectBase):
     guide: GuideOut
     plant: PlantBase
     created_at: datetime
+    project_type: Optional[str] = None
     class Config:
         from_attributes = True
 
@@ -273,12 +280,13 @@ class ProjectApproval(BaseModel):
     remarks: Optional[str] = Field(None, max_length=1000)
 
 class CommitteeReviewCreate(BaseModel):
-    status: str = Field(..., pattern=r"^(Recommended|Not Recommended)$")
+    status: str = Field(..., pattern=r"^(Approved|Rejected)$")
     comments: str = Field(..., min_length=10, max_length=1000)
 
 class DirectorApprovalCreate(BaseModel):
     status: str = Field(..., pattern=r"^(Approved|Rejected)$")
     comments: Optional[str] = Field(None, max_length=1000)
+    project_type: Optional[str] = Field(None, pattern=r"^(Stipendiary|Honorary)$")
 
 # ─── ASSIGNMENT ───────────────────────────────────────────────────────────────
 class AssignmentBase(BaseModel):
@@ -471,3 +479,6 @@ class HRDRemarksCreate(BaseModel):
     recommendation: str
 
 StudentOut.model_rebuild()
+ApplicationOut.model_rebuild()
+InterviewOut.model_rebuild()
+InterviewWithApplicationOut.model_rebuild()

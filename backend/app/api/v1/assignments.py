@@ -178,3 +178,89 @@ def list_assignments(
         pass
 
     return query.all()
+
+
+@router.put("/{id}", response_model=schemas.AssignmentOut)
+def update_internship_assignment(
+    id: int,
+    assign_in: schemas.AssignmentCreate,
+    db: Session = Depends(deps.get_db),
+    current_user: models.User = Depends(deps.RoleChecker(["Admin MTI", "Admin SDTD"]))
+):
+    assignment = db.query(models.Assignment).filter(models.Assignment.id == id).first()
+    if not assignment:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Assignment not found")
+        
+    # Validate Guide exists and is of correct grade
+    guide = db.query(models.Guide).filter(models.Guide.id == assign_in.guide_id).first()
+    if not guide:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project Guide not found")
+
+    # Validate Project exists, is approved, and belongs to guide & plant
+    project = db.query(models.Project).filter(
+        models.Project.id == assign_in.project_id,
+        models.Project.is_deleted == False
+    ).first()
+    
+    if not project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+        
+    if project.status != "Approved":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Proposed project is not approved yet.")
+        
+    if project.guide_id != guide.id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="The project does not belong to the selected Guide.")
+
+    if project.plant_id != assign_in.plant_id or guide.plant_id != assign_in.plant_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Guide, Project, and Plant must align.")
+
+    # Validate Unit exists in the plant
+    unit = db.query(models.Unit).filter(
+        models.Unit.id == assign_in.unit_id,
+        models.Unit.plant_id == assign_in.plant_id
+    ).first()
+    
+    if not unit:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Unit not found or does not belong to the specified Plant.")
+
+    # Check maximum intern limits on project
+    if assignment.project_id != project.id:
+        current_interns_count = db.query(models.Assignment).filter(
+            models.Assignment.project_id == project.id,
+            models.Assignment.status == "Active"
+        ).count()
+        if current_interns_count >= project.max_interns:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Project is full. Maximum interns allowed: {project.max_interns}. Current: {current_interns_count}."
+            )
+
+    # Check duration business rules: normal 2 months, max 4 months
+    duration_days = (assign_in.end_date - assign_in.start_date).days
+    if duration_days < 55 or duration_days > 125:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Invalid duration: {duration_days} days. Internship must be between 2 and 4 months."
+        )
+
+    # Update assignment
+    assignment.project_id = assign_in.project_id
+    assignment.guide_id = assign_in.guide_id
+    assignment.plant_id = assign_in.plant_id
+    assignment.unit_id = assign_in.unit_id
+    assignment.start_date = assign_in.start_date
+    assignment.end_date = assign_in.end_date
+    assignment.stipend_amount = assign_in.stipend_amount
+    
+    db.commit()
+    db.refresh(assignment)
+
+    log_action(
+        db,
+        action_type="UPDATE_INTERNSHIP_ASSIGNMENT",
+        table_name="assignments",
+        record_id=assignment.id,
+        user_id=current_user.id
+    )
+
+    return assignment

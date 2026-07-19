@@ -80,10 +80,14 @@ const AdminProjects = () => {
                     </span>
                   </div>
                   <p className="text-xs text-slate-400 mt-1 line-clamp-2">{proj.description}</p>
+                  {proj.tech_stack && (
+                    <p className="text-[10px] text-indigo-650 mt-1"><b>Tech Stack Needed:</b> {proj.tech_stack}</p>
+                  )}
                   <p className="text-xs text-slate-400 mt-1">
                     Guide: {proj.guide.user.first_name} {proj.guide.user.last_name} ({proj.guide.grade}) ·
                     Plant: {proj.plant.name} ·
                     Max Interns: {proj.max_interns}
+                    {proj.project_type && ` · Type: ${proj.project_type}`}
                   </p>
                 </div>
                 {/* Admin can override-approve at any pending stage */}

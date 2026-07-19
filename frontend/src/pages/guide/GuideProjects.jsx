@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { projectsAPI } from '../../services/api';
+import { projectsAPI, plantsAPI } from '../../services/api';
 
 const STATUS_COLOR = {
   'Pending HRD Approval': 'bg-amber-50 text-amber-700',
@@ -10,17 +10,22 @@ const STATUS_COLOR = {
 
 const GuideProjects = () => {
   const [projects, setProjects] = useState([]);
+  const [plants, setPlants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState({ text: '', type: '' });
   const [creating, setCreating] = useState(false);
   const [editId, setEditId] = useState(null);
-  const [form, setForm] = useState({ title: '', description: '', sector: 'IT', max_interns: 1, plant_id: 1 });
+  const [form, setForm] = useState({ title: '', description: '', sector: 'IT', max_interns: 1, plant_id: '', tech_stack: '' });
 
   const load = async () => {
     setLoading(true);
     try {
-      const res = await projectsAPI.list();
-      setProjects(res.data);
+      const [projRes, plantRes] = await Promise.all([
+        projectsAPI.list(),
+        plantsAPI.list(),
+      ]);
+      setProjects(projRes.data);
+      setPlants(plantRes.data);
     } catch { /* ignored */ }
     setLoading(false);
   };
@@ -40,7 +45,7 @@ const GuideProjects = () => {
         await projectsAPI.create(form);
         setMsg({ text: 'Project proposal submitted for HRD approval!', type: 'success' });
       }
-      setForm({ title: '', description: '', sector: 'IT', max_interns: 1, plant_id: 1 });
+      setForm({ title: '', description: '', sector: 'IT', max_interns: 1, plant_id: '', tech_stack: '' });
       load();
     } catch (err) {
       setMsg({ text: err.response?.data?.detail || 'Submission failed.', type: 'error' });
@@ -50,7 +55,7 @@ const GuideProjects = () => {
 
   const startEdit = (proj) => {
     setEditId(proj.id);
-    setForm({ title: proj.title, description: proj.description, sector: proj.sector, max_interns: proj.max_interns, plant_id: proj.plant_id });
+    setForm({ title: proj.title, description: proj.description, sector: proj.sector, max_interns: proj.max_interns, plant_id: proj.plant_id, tech_stack: proj.tech_stack || '' });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -82,11 +87,12 @@ const GuideProjects = () => {
               rows={4} placeholder="Describe deliverables, tech stack, expected outcomes..."
               className="w-full px-3 py-2.5 border border-slate-200 rounded-lg focus:outline-none text-sm" />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-slate-400 mb-1 font-semibold">Sector</label>
               <select value={form.sector} onChange={e => set('sector', e.target.value)}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none">
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none bg-white">
+                <option value="IT">IT</option>
                 <option value="Technical">Technical</option>
                 <option value="Management">Management</option>
               </select>
@@ -95,7 +101,23 @@ const GuideProjects = () => {
               <label className="block text-slate-400 mb-1 font-semibold">Max Intern Slots</label>
               <input type="number" min="1" max="5" required value={form.max_interns}
                 onChange={e => set('max_interns', parseInt(e.target.value))}
-                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none" />
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none bg-white" />
+            </div>
+            <div>
+              <label className="block text-slate-400 mb-1 font-semibold">SAIL Plant</label>
+              <select required value={form.plant_id} onChange={e => set('plant_id', parseInt(e.target.value))}
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none bg-white">
+                <option value="">Select Plant...</option>
+                {plants.map(p => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-slate-400 mb-1 font-semibold">Tech Stack Required</label>
+              <input required value={form.tech_stack} onChange={e => set('tech_stack', e.target.value)}
+                placeholder="e.g. React, Fastapi, SQLite"
+                className="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none bg-white" />
             </div>
           </div>
           <div className="flex gap-3">
@@ -104,7 +126,7 @@ const GuideProjects = () => {
               {creating ? 'Submitting...' : editId ? 'Update & Resubmit' : 'Submit Project Proposal'}
             </button>
             {editId && (
-              <button type="button" onClick={() => { setEditId(null); setForm({ title: '', description: '', sector: 'IT', max_interns: 1, plant_id: 1 }); }}
+              <button type="button" onClick={() => { setEditId(null); setForm({ title: '', description: '', sector: 'IT', max_interns: 1, plant_id: '', tech_stack: '' }); }}
                 className="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-semibold cursor-pointer">
                 Cancel Edit
               </button>
@@ -131,7 +153,13 @@ const GuideProjects = () => {
                   <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500">{proj.sector}</span>
                 </div>
                 <p className="text-xs text-slate-400 mt-1 line-clamp-2">{proj.description}</p>
-                <p className="text-xs text-slate-400 mt-1">Plant: {proj.plant.name} · Max Interns: {proj.max_interns}</p>
+                {proj.tech_stack && (
+                  <p className="text-[10px] text-indigo-650 mt-1"><b>Tech Stack Needed:</b> {proj.tech_stack}</p>
+                )}
+                <p className="text-xs text-slate-400 mt-1">
+                  Plant: {proj.plant.name} · Max Interns: {proj.max_interns}
+                  {proj.project_type && ` · Type: ${proj.project_type}`}
+                </p>
               </div>
               {['Draft', 'Rejected'].includes(proj.status) && (
                 <button onClick={() => startEdit(proj)}
