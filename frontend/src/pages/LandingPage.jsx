@@ -44,7 +44,7 @@ const LandingPage = () => {
       <div className="w-full max-w-4xl mx-auto px-6 pt-8 relative z-10 animate-float">
         <div className="p-4 bg-white/80 backdrop-blur-md border border-blue-100 rounded-2xl shadow-sm text-center text-xs sm:text-sm font-semibold text-slate-700 flex items-center justify-center gap-3">
           <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-blue-100 text-blue-600 text-xs font-extrabold">🏢</span>
-          <span>Steel Authority of India Limited is an Indian public sector steel manufacturing corporation based in New Delhi designated as Maharatna CPSE</span>
+          <span>Steel Authority of India Limited a Maharatna Steel Manufacturing Central Public Sector Enterprise</span>
         </div>
       </div>
 
@@ -70,7 +70,7 @@ const LandingPage = () => {
 
             {/* Sub Heading */}
             <h2 className="text-xl sm:text-2xl font-bold text-[#2563EB] mb-6">
-              Build the Future. Lead with Excellence.
+              Learning Today, Leading Tomorrow
             </h2>
             
             {/* Description */}
@@ -84,7 +84,7 @@ const LandingPage = () => {
                 to="/register-student"
                 className="px-8 py-3.5 rounded-xl bg-[#DC2626] font-bold text-white shadow-lg shadow-[#DC2626]/20 hover:bg-[#B91C1C] hover:shadow-xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 text-base"
               >
-                Apply Now
+                Register Now
               </Link>
               <Link
                 to="/login"
@@ -145,7 +145,9 @@ const LandingPage = () => {
         <p className="mb-2 text-slate-300">© 2026 Steel Authority of India Limited (SAIL). All rights reserved.</p>
         <p className="mb-3 text-slate-500">Corporate Office: New Delhi, India. Designed for MTI & SDTD Administrative divisions.</p>
         <p className="text-slate-300 font-medium">
-          Reach us out at <a href="https://www.sail.co.in/en" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 hover:underline font-semibold">https://www.sail.co.in/en</a>
+          Reach us out at: <a href="https://www.sail.co.in/en" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 hover:underline font-semibold">https://www.sail.co.in/en</a>
+        <br/>Tecnical Interns contact:  <a href= "nehagupta@sail.in" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 hover:underline font-semibold">nehagupta@sail.in</a>
+        <br/>Management Interns contact:  <a href= "daisy.hembrom@sail.in" target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:text-blue-300 hover:underline font-semibold">daisy.hembrom@sail.in</a>
         </p>
       </footer>
     </div>

@@ -70,3 +70,27 @@ class RoleChecker:
                 detail=f"User role '{current_user.role.name}' does not have permission to access this resource",
             )
         return current_user
+
+def check_student_application_approved(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+) -> User:
+    if current_user.role.name == "Student":
+        from app.models.models import Student, Application
+        student = db.query(Student).filter(Student.user_id == current_user.id).first()
+        if not student:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Student profile not found"
+            )
+        application = db.query(Application).filter(
+            Application.student_id == student.id,
+            Application.is_deleted == False
+        ).first()
+        
+        if not application or application.status != "Approved":
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Access denied. Your internship application has not yet been approved."
+            )
+    return current_user

@@ -32,6 +32,7 @@ def create_application_draft(
     # Check if student already has a pending or active application
     existing_app = db.query(models.Application).filter(
         models.Application.student_id == student.id,
+        models.Application.is_deleted == False,
         models.Application.status.notin_(["Rejected", "Completed", "Offer Rejected"])
     ).first()
 

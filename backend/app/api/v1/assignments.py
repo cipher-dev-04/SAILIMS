@@ -136,7 +136,8 @@ def allocate_internship(
 @router.get("/me", response_model=schemas.AssignmentOut)
 def get_my_assignment(
     db: Session = Depends(deps.get_db),
-    current_user: models.User = Depends(deps.RoleChecker(["Student"]))
+    current_user: models.User = Depends(deps.RoleChecker(["Student"])),
+    approved_user: models.User = Depends(deps.check_student_application_approved)
 ):
     student = db.query(models.Student).filter(models.Student.user_id == current_user.id).first()
     if not student:

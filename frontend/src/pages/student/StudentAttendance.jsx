@@ -10,6 +10,7 @@ const StudentAttendance = () => {
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
   const [msg, setMsg] = useState({ text: '', type: '' });
+  const [isLocked, setIsLocked] = useState(false);
 
   // Calendar state
   const now = new Date();
@@ -23,8 +24,11 @@ const StudentAttendance = () => {
       setAssignment(assRes.data);
       const attRes = await attendanceAPI.list({ assignment_id: assRes.data.id });
       setRecords(attRes.data || []);
-    } catch {
-      // no active assignment
+    } catch (err) {
+      if (err.response?.status === 403) {
+        setIsLocked(true);
+      }
+      // no active assignment for other errors
     }
     setLoading(false);
   };
@@ -81,6 +85,23 @@ const StudentAttendance = () => {
       <div className="h-8 w-8 animate-spin rounded-full border-4 border-sail-navy border-t-transparent"></div>
     </div>
   );
+
+  if (isLocked) {
+    return (
+      <div className="max-w-2xl p-8 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-4 shadow-sm">
+        <div className="text-4xl">🔒</div>
+        <h3 className="font-bold text-slate-800 text-base">Attendance Restricted</h3>
+        <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+          Attendance will be enabled after your internship has been officially approved and assigned.
+        </p>
+        <div className="pt-2">
+          <a href="/dashboard" className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold shadow-md transition-all">
+            Back to Dashboard
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   if (!assignment) {
     return (

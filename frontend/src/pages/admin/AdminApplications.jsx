@@ -169,12 +169,14 @@ const AdminApplications = () => {
                   <div>
                     <p className="text-[10px] font-bold text-slate-400 uppercase mb-2">Update Status</p>
                     <div className="flex flex-wrap gap-2">
-                      {['Under Review', 'Verified by Admin', 'Selected', 'Rejected'].map(s => (
+                      {['Under Review', 'Verified by Admin', 'Approved', 'Selected', 'Rejected'].map(s => (
                         <button
                           key={s}
                           onClick={() => handleStatusUpdate(app.id, s)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                            s === 'Rejected' ? 'bg-red-600 hover:bg-red-700 text-white' : 'bg-slate-800 hover:bg-slate-700 text-white'
+                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors ${
+                            s === 'Rejected' ? 'bg-red-600 hover:bg-red-700 text-white' :
+                            s === 'Approved' ? 'bg-emerald-600 hover:bg-emerald-700 text-white' :
+                            'bg-slate-800 hover:bg-slate-700 text-white'
                           }`}
                         >
                           Mark: {s}

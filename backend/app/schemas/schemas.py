@@ -99,7 +99,7 @@ class StudentUpdate(BaseModel):
     cgpa: Optional[Decimal] = Field(None, ge=0.00, le=10.00)
     mobile: Optional[str] = Field(None, pattern=r"^[6-9][0-9]{9}$")
 
-class StudentOut(StudentBase):
+class StudentSimpleOut(StudentBase):
     id: int
     user_id: int
     college_id: int
@@ -107,9 +107,11 @@ class StudentOut(StudentBase):
     user: UserOut
     college: CollegeBase
     created_at: datetime
-    applications: Optional[List["ApplicationOut"]] = []
     class Config:
         from_attributes = True
+
+class StudentOut(StudentSimpleOut):
+    applications: Optional[List["ApplicationOut"]] = []
 
 class ProjectPreferenceOut(BaseModel):
     id: int
@@ -167,7 +169,7 @@ class ApplicationOut(ApplicationBase):
     college_rejection_reason: Optional[str] = None
     college_review_status: str
     created_at: datetime
-    student: StudentOut
+    student: StudentSimpleOut
     project_preference_1_id: Optional[int] = None
     project_preference_2_id: Optional[int] = None
     project_preference_3_id: Optional[int] = None
@@ -180,7 +182,7 @@ class ApplicationOut(ApplicationBase):
         from_attributes = True
 
 class ApplicationStatusUpdate(BaseModel):
-    status: str = Field(..., pattern=r"^(Draft|Submitted|Pending College Review|Shortlisted by College|Rejected by College|Forwarded to Admin|Verified by Admin|Under Review|Interview Scheduled|Interviewed|Selected|Offer Sent|Offer Accepted|Offer Rejected|Assigned|Completed|Rejected)$")
+    status: str = Field(..., pattern=r"^(Draft|Submitted|Pending College Review|Shortlisted by College|Rejected by College|Forwarded to Admin|Verified by Admin|Approved|Under Review|Interview Scheduled|Interviewed|Selected|Offer Sent|Offer Accepted|Offer Rejected|Assigned|Completed|Rejected)$")
 
 class OfferAction(BaseModel):
     action: str = Field(..., pattern=r"^(Accept|Reject)$")
@@ -300,7 +302,7 @@ class AssignmentOut(AssignmentBase):
     plant_id: int
     unit_id: int
     status: str
-    student: StudentOut
+    student: StudentSimpleOut
     project: ProjectOut
     guide: GuideOut
     plant: PlantBase

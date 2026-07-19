@@ -72,7 +72,8 @@ def save_bank_details(
     pan_number: str = Form(...),
     cancelled_cheque: UploadFile = File(...),
     db: Session = Depends(deps.get_db),
-    current_user: models.User = Depends(deps.RoleChecker(["Student"]))
+    current_user: models.User = Depends(deps.RoleChecker(["Student"])),
+    approved_user: models.User = Depends(deps.check_student_application_approved)
 ):
     student = db.query(models.Student).filter(models.Student.user_id == current_user.id).first()
     if not student:
@@ -130,7 +131,8 @@ def save_bank_details(
 def get_bank_details(
     student_id: Optional[int] = None,
     db: Session = Depends(deps.get_db),
-    current_user: models.User = Depends(deps.RoleChecker(["Student", "Admin MTI", "Admin SDTD", "Plant/Unit HRD"]))
+    current_user: models.User = Depends(deps.RoleChecker(["Student", "Admin MTI", "Admin SDTD", "Plant/Unit HRD"])),
+    approved_user: models.User = Depends(deps.check_student_application_approved)
 ):
     if current_user.role.name == "Student":
         student = db.query(models.Student).filter(models.Student.user_id == current_user.id).first()

@@ -1,10 +1,58 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 220" fill="none">
-  <!-- Outer diamond -->
-  <polygon points="100,10 190,100 100,190 10,100" fill="#1a3a7a"/>
-  <!-- Inner cutout diamond -->
-  <polygon points="100,45 155,100 100,155 45,100" fill="#000000" opacity="0.85"/>
-  <!-- Bottom notch chevron cutout -->
-  <polygon points="75,130 100,155 125,130 100,108" fill="#1a3a7a"/>
-  <!-- Devanagari + SAIL text -->
-  <text x="100" y="208" text-anchor="middle" font-family="serif" font-size="18" fill="#b0b8cc" letter-spacing="1">सेल  SAIL</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 230" fill="none">
+  <!--
+    Official SAIL Logo Recreation
+    The mark consists of:
+      1. A large navy diamond (outer frame)
+      2. A white diamond cutout slightly inside (creating the ring/border)
+      3. Inside the ring, a solid navy region remains
+      4. From that solid inner region, a white upward-pointing chevron/V is carved
+         leaving two triangular "wing" shapes — this is the distinctive SAIL symbol
+  -->
+
+  <!-- ══ OUTER DIAMOND (full navy fill) ══ -->
+  <polygon points="100,4 196,100 100,196 4,100" fill="#1B3B6F"/>
+
+  <!-- ══ WHITE RING CUTOUT (hollow the centre, leaving ~18px border ring) ══ -->
+  <polygon points="100,33 167,100 100,167 33,100" fill="white"/>
+
+  <!-- ══ INNER SOLID NAVY (occupies most of hollow space) ══ -->
+  <polygon points="100,46 154,100 100,154 46,100" fill="#1B3B6F"/>
+
+  <!--
+    ══ THE SAIL SYMBOL CUTOUT ══
+    The actual logo has a white upward-pointing V-arrow carved from the bottom,
+    combined with a white hollow diamond in the very centre.
+    This leaves two solid navy "wing" shapes on left and right.
+  -->
+
+  <!-- White hollow diamond in the very centre -->
+  <polygon points="100,64 122,100 100,136 78,100" fill="white"/>
+
+  <!-- White upward V-notch from bottom — carving through inner navy -->
+  <!-- Left leg of V: from bottom-left of inner region to centre point -->
+  <polygon points="46,100 78,100 100,136 100,154" fill="white"/>
+  <!-- Right leg of V: from centre point to bottom-right of inner region -->
+  <polygon points="122,100 154,100 100,154 100,136" fill="white"/>
+
+  <!-- ══ DEVANAGARI TEXT: सेल ══ -->
+  <text
+    x="100" y="212"
+    text-anchor="middle"
+    font-family="'Noto Serif Devanagari','Mangal','Sanskrit Text',serif"
+    font-size="21"
+    font-weight="600"
+    fill="#1B3B6F"
+    letter-spacing="1"
+  >सेल</text>
+
+  <!-- ══ LATIN TEXT: SAIL ══ -->
+  <text
+    x="100" y="228"
+    text-anchor="middle"
+    font-family="Arial, Helvetica, sans-serif"
+    font-size="15"
+    font-weight="800"
+    fill="#1B3B6F"
+    letter-spacing="7"
+  >SAIL</text>
 </svg>

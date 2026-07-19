@@ -10,6 +10,7 @@ const StudentReports = () => {
   const [msg, setMsg] = useState({ text: '', type: '' });
   const [reportMonth, setReportMonth] = useState('');
   const [reportFile, setReportFile] = useState(null);
+  const [isLocked, setIsLocked] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -20,7 +21,12 @@ const StudentReports = () => {
       setReports(repRes.data || []);
       const certRes = await certificatesAPI.list();
       setCerts(certRes.data || []);
-    } catch { /* no active assignment */ }
+    } catch (err) {
+      if (err.response?.status === 403) {
+        setIsLocked(true);
+      }
+      // no active assignment for other errors
+    }
     setLoading(false);
   };
 
@@ -53,6 +59,23 @@ const StudentReports = () => {
   };
 
   if (loading) return <div className="flex justify-center py-16"><div className="h-8 w-8 animate-spin rounded-full border-4 border-sail-navy border-t-transparent"></div></div>;
+
+  if (isLocked) {
+    return (
+      <div className="max-w-2xl p-8 bg-slate-50 border border-slate-200 rounded-2xl text-center space-y-4 shadow-sm">
+        <div className="text-4xl">🔒</div>
+        <h3 className="font-bold text-slate-800 text-base">Reports Restricted</h3>
+        <p className="text-xs text-slate-500 max-w-md mx-auto leading-relaxed">
+          Report submission is available only after project assignment and internship start.
+        </p>
+        <div className="pt-2">
+          <a href="/dashboard" className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold shadow-md transition-all">
+            Back to Dashboard
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   if (!assignment) {
     return (

@@ -19,7 +19,8 @@ def upload_monthly_report(
     report_content: Optional[str] = Form(None),
     report_file: UploadFile = File(...),
     db: Session = Depends(deps.get_db),
-    current_user: models.User = Depends(deps.RoleChecker(["Student"]))
+    current_user: models.User = Depends(deps.RoleChecker(["Student"])),
+    approved_user: models.User = Depends(deps.check_student_application_approved)
 ):
     student = db.query(models.Student).filter(models.Student.user_id == current_user.id).first()
     if not student:
@@ -99,7 +100,8 @@ def upload_monthly_report(
 @router.get("/list", response_model=List[schemas.MonthlyReportOut])
 def list_reports(
     db: Session = Depends(deps.get_db),
-    current_user: models.User = Depends(deps.get_current_user)
+    current_user: models.User = Depends(deps.get_current_user),
+    approved_user: models.User = Depends(deps.check_student_application_approved)
 ):
     query = db.query(models.MonthlyReport)
 

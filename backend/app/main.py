@@ -7,6 +7,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from sqlalchemy.exc import SQLAlchemyError
 import os
 import logging
+logger = logging.getLogger("uvicorn.error")
 import json
 from app.core.rate_limit import rate_limiter
 from app.core.security import decode_token
@@ -177,8 +178,20 @@ class RateLimitMiddleware:
 
 app.add_middleware(RateLimitMiddleware)
 
-# ─── Global Exception Handlers (Information Leakage Prevention) ─────────────
-logger = logging.getLogger("app")
+from starlette.exceptions import HTTPException as StarletteHTTPException
+
+@app.exception_handler(StarletteHTTPException)
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    if exc.status_code == 403 and "Access denied. Your internship application has not yet been approved." in str(exc.detail):
+        response = JSONResponse(
+            status_code=403,
+            content={"message": "Access denied. Your internship application has not yet been approved."}
+        )
+        return add_cors_headers(request, response)
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail}
+    )
 
 @app.exception_handler(SQLAlchemyError)
 async def sqlalchemy_exception_handler(request: Request, exc: SQLAlchemyError):

@@ -223,6 +223,44 @@ const Dashboard = () => {
       }
     };
 
+    const isApproved = hasActiveApp && ['Approved', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status);
+
+    const renderModuleCard = ({ title, description, isCardLocked, lockedReason, tooltipText, activeContent }) => {
+      return (
+        <div 
+          className={`p-6 rounded-2xl border transition-all duration-300 relative group shadow-sm bg-white
+            ${isCardLocked 
+              ? 'border-slate-200 opacity-60 bg-slate-50/50 hover:bg-slate-100/50' 
+              : 'border-slate-200 hover:border-slate-300 hover:shadow-md'
+            }`}
+        >
+          {/* Tooltip on hover for locked modules */}
+          {isCardLocked && (
+            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 w-64 bg-slate-900 text-white text-[10px] p-2 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none text-center shadow-lg leading-relaxed z-20">
+              {tooltipText}
+            </div>
+          )}
+
+          <div className="flex items-start justify-between">
+            <div>
+              <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                {isCardLocked ? '🔒' : '⭐'} {title}
+              </h4>
+              <p className="text-xs text-slate-500 mt-1">{description}</p>
+            </div>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-slate-100">
+            {isCardLocked ? (
+              <p className="text-xs text-slate-400 italic font-semibold">{lockedReason}</p>
+            ) : (
+              activeContent
+            )}
+          </div>
+        </div>
+      );
+    };
+
     return (
       <div className="space-y-6">
         {successMsg && (
@@ -240,7 +278,160 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Application status timeline */}
+        {/* Application Status Tracker */}
+        <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm space-y-4">
+          <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase">Application Progress</h3>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            {/* Stage 1: Registration */}
+            <div className="p-3 border border-emerald-200 bg-emerald-50 rounded-xl flex flex-col justify-between">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">1. Registration</span>
+              <span className="text-xs font-bold text-emerald-700 mt-1">✅ Completed</span>
+            </div>
+            {/* Stage 2: Terms Accepted */}
+            <div className="p-3 border border-emerald-200 bg-emerald-50 rounded-xl flex flex-col justify-between">
+              <span className="text-[10px] font-bold text-slate-400 uppercase">2. Terms Accepted</span>
+              <span className="text-xs font-bold text-emerald-700 mt-1">✅ Completed</span>
+            </div>
+            {/* Stage 3: Application Submitted */}
+            <div className={`p-3 border rounded-xl flex flex-col justify-between ${
+              !hasActiveApp ? 'border-slate-200 bg-slate-50' :
+              app.status === 'Draft' ? 'border-amber-200 bg-amber-50' :
+              'border-emerald-200 bg-emerald-50'
+            }`}>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">3. Submitted</span>
+              <span className={`text-xs font-bold mt-1 ${
+                !hasActiveApp ? 'text-slate-400' :
+                app.status === 'Draft' ? 'text-amber-700' :
+                'text-emerald-700'
+              }`}>
+                {!hasActiveApp ? '⚪ Waiting' :
+                 app.status === 'Draft' ? 'Draft' :
+                 '✅ Completed'}
+              </span>
+            </div>
+            {/* Stage 4: College Review */}
+            <div className={`p-3 border rounded-xl flex flex-col justify-between ${
+              !hasActiveApp || app.status === 'Draft' ? 'border-slate-200 bg-slate-50' :
+              app.status === 'Rejected by College' || app.college_review_status === 'Rejected' ? 'border-rose-200 bg-rose-50' :
+              app.verified_by_college || ['Shortlisted by College', 'Forwarded to Admin', 'Verified by Admin', 'Approved', 'Under Review', 'Interview Scheduled', 'Interviewed', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? 'border-emerald-200 bg-emerald-50' :
+              'border-amber-200 bg-amber-50'
+            }`}>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">4. College Review</span>
+              <span className={`text-xs font-bold mt-1 ${
+                !hasActiveApp || app.status === 'Draft' ? 'text-slate-400' :
+                app.status === 'Rejected by College' || app.college_review_status === 'Rejected' ? 'text-rose-700' :
+                app.verified_by_college || ['Shortlisted by College', 'Forwarded to Admin', 'Verified by Admin', 'Approved', 'Under Review', 'Interview Scheduled', 'Interviewed', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? 'text-emerald-700' :
+                'text-amber-700'
+              }`}>
+                {!hasActiveApp || app.status === 'Draft' ? '⚪ Waiting' :
+                 app.status === 'Rejected by College' || app.college_review_status === 'Rejected' ? '❌ Rejected' :
+                 app.verified_by_college || ['Shortlisted by College', 'Forwarded to Admin', 'Verified by Admin', 'Approved', 'Under Review', 'Interview Scheduled', 'Interviewed', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? '✅ Approved' :
+                 '🟡 Pending'}
+              </span>
+            </div>
+            {/* Stage 5: College Shortlisted */}
+            <div className={`p-3 border rounded-xl flex flex-col justify-between ${
+              !hasActiveApp || ['Draft', 'Submitted', 'Pending College Review'].includes(app.status) ? 'border-slate-200 bg-slate-50' :
+              app.status === 'Rejected by College' ? 'border-rose-200 bg-rose-50' :
+              app.college_shortlisted || ['Forwarded to Admin', 'Verified by Admin', 'Approved', 'Under Review', 'Interview Scheduled', 'Interviewed', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? 'border-emerald-200 bg-emerald-50' :
+              'border-amber-200 bg-amber-50'
+            }`}>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">5. Shortlisted</span>
+              <span className={`text-xs font-bold mt-1 ${
+                !hasActiveApp || ['Draft', 'Submitted', 'Pending College Review'].includes(app.status) ? 'text-slate-400' :
+                app.status === 'Rejected by College' ? 'text-rose-700' :
+                app.college_shortlisted || ['Forwarded to Admin', 'Verified by Admin', 'Approved', 'Under Review', 'Interview Scheduled', 'Interviewed', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? 'text-emerald-700' :
+                'text-amber-700'
+              }`}>
+                {!hasActiveApp || ['Draft', 'Submitted', 'Pending College Review'].includes(app.status) ? '⚪ Waiting' :
+                 app.status === 'Rejected by College' ? '❌ Rejected' :
+                 app.college_shortlisted || ['Forwarded to Admin', 'Verified by Admin', 'Approved', 'Under Review', 'Interview Scheduled', 'Interviewed', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? '✅ Shortlisted' :
+                 '🟡 Pending'}
+              </span>
+            </div>
+            {/* Stage 6: Admin Approval */}
+            <div className={`p-3 border rounded-xl flex flex-col justify-between ${
+              !hasActiveApp || ['Draft', 'Submitted', 'Pending College Review', 'Shortlisted by College'].includes(app.status) ? 'border-slate-200 bg-slate-50' :
+              app.status === 'Rejected' ? 'border-rose-200 bg-rose-50' :
+              ['Approved', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? 'border-emerald-200 bg-emerald-50' :
+              'border-amber-200 bg-amber-50'
+            }`}>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">6. Admin Approval</span>
+              <span className={`text-xs font-bold mt-1 ${
+                !hasActiveApp || ['Draft', 'Submitted', 'Pending College Review', 'Shortlisted by College'].includes(app.status) ? 'text-slate-400' :
+                app.status === 'Rejected' ? 'text-rose-700' :
+                ['Approved', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? 'text-emerald-700' :
+                'text-amber-700'
+              }`}>
+                {!hasActiveApp || ['Draft', 'Submitted', 'Pending College Review', 'Shortlisted by College'].includes(app.status) ? '⚪ Waiting' :
+                 app.status === 'Rejected' ? '❌ Rejected' :
+                 ['Approved', 'Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? '✅ Approved' :
+                 '🟡 Pending'}
+              </span>
+            </div>
+            {/* Stage 7: Interview */}
+            <div className={`p-3 border rounded-xl flex flex-col justify-between ${
+              !hasActiveApp || ['Draft', 'Submitted', 'Pending College Review', 'Shortlisted by College', 'Forwarded to Admin', 'Under Review'].includes(app.status) ? 'border-slate-200 bg-slate-50' :
+              app.status === 'Interview Scheduled' ? 'border-blue-200 bg-blue-50' :
+              'border-emerald-200 bg-emerald-50'
+            }`}>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">7. Interview</span>
+              <span className={`text-xs font-bold mt-1 ${
+                !hasActiveApp || ['Draft', 'Submitted', 'Pending College Review', 'Shortlisted by College', 'Forwarded to Admin', 'Under Review'].includes(app.status) ? 'text-slate-400' :
+                app.status === 'Interview Scheduled' ? 'text-blue-700' :
+                'text-emerald-700'
+              }`}>
+                {!hasActiveApp || ['Draft', 'Submitted', 'Pending College Review', 'Shortlisted by College', 'Forwarded to Admin', 'Under Review'].includes(app.status) ? '⚪ Not Started' :
+                 app.status === 'Interview Scheduled' ? '🟡 Scheduled' :
+                 '✅ Completed'}
+              </span>
+            </div>
+            {/* Stage 8: Selection Result */}
+            <div className={`p-3 border rounded-xl flex flex-col justify-between ${
+              !hasActiveApp || ['Draft', 'Submitted', 'Pending College Review', 'Shortlisted by College', 'Forwarded to Admin', 'Under Review', 'Interview Scheduled'].includes(app.status) ? 'border-slate-200 bg-slate-50' :
+              app.status === 'Rejected' ? 'border-rose-200 bg-rose-50' :
+              ['Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? 'border-emerald-200 bg-emerald-50' :
+              'border-amber-200 bg-amber-50'
+            }`}>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">8. Selection Result</span>
+              <span className={`text-xs font-bold mt-1 ${
+                !hasActiveApp || ['Draft', 'Submitted', 'Pending College Review', 'Shortlisted by College', 'Forwarded to Admin', 'Under Review', 'Interview Scheduled'].includes(app.status) ? 'text-slate-400' :
+                app.status === 'Rejected' ? 'text-rose-700' :
+                ['Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? 'text-emerald-700' :
+                'text-amber-700'
+              }`}>
+                {!hasActiveApp || ['Draft', 'Submitted', 'Pending College Review', 'Shortlisted by College', 'Forwarded to Admin', 'Under Review', 'Interview Scheduled'].includes(app.status) ? '⚪ Waiting' :
+                 app.status === 'Rejected' ? '❌ Rejected' :
+                 ['Selected', 'Offer Sent', 'Offer Accepted', 'Assigned', 'Completed'].includes(app.status) ? '✅ Selected' :
+                 '🟡 Waiting'}
+              </span>
+            </div>
+            {/* Stage 9: Project Allocation */}
+            <div className={`p-3 border rounded-xl flex flex-col justify-between ${
+              !assignment ? 'border-slate-200 bg-slate-50' : 'border-emerald-200 bg-emerald-50'
+            }`}>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">9. Project Allocation</span>
+              <span className={`text-xs font-bold mt-1 ${
+                !assignment ? 'text-slate-400' : 'text-emerald-700'
+              }`}>
+                {!assignment ? '⚪ Waiting' : '✅ Allocated'}
+              </span>
+            </div>
+            {/* Stage 10: Internship Started */}
+            <div className={`p-3 border rounded-xl flex flex-col justify-between ${
+              !assignment || assignment.status !== 'Active' ? 'border-slate-200 bg-slate-50' : 'border-emerald-200 bg-emerald-50'
+            }`}>
+              <span className="text-[10px] font-bold text-slate-400 uppercase">10. Internship Started</span>
+              <span className={`text-xs font-bold mt-1 ${
+                !assignment || assignment.status !== 'Active' ? 'text-slate-400' : 'text-emerald-700'
+              }`}>
+                {!assignment || assignment.status !== 'Active' ? '⚪ Waiting' : '✅ Active'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Application Status Timeline Details Card */}
         {hasActiveApp ? (
           <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
             <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-3">Application Pipeline</h3>
@@ -303,78 +494,136 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* Assignment, Attendance and Reports */}
-        {assignment ? (
-          <div className="grid md:grid-cols-2 gap-6">
-            
-            {/* Daily Attendance marking */}
-            <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
-              <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-3">Mark Daily Attendance</h3>
-              <p className="text-xs text-slate-500 mb-4">Marking logs your IP address ({window.location.hostname}) and GPS coordinates.</p>
-              
-              <div className="flex gap-4">
-                <button onClick={() => handleMarkAttendance('Present')} className="flex-1 py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs cursor-pointer">
-                  Mark Present
-                </button>
-                <button onClick={() => handleMarkAttendance('Leave')} className="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs cursor-pointer">
-                  Request Leave
-                </button>
-              </div>
-
-              {/* Display recent attendance count */}
-              <div className="mt-6 border-t border-slate-100 pt-4 flex justify-between text-xs text-slate-400">
-                <p>Total logged dates: <b>{attendance.length} days</b></p>
-                <p>Active Period: <b>{assignment.start_date} to {assignment.end_date}</b></p>
-              </div>
-            </div>
-
-            {/* Monthly Progress report upload */}
-            <div className="p-6 bg-white border border-slate-200 rounded-2xl shadow-sm">
-              <h3 className="text-sm font-bold text-slate-400 tracking-wide uppercase mb-3">Submit Monthly Report</h3>
-              
-              <form onSubmit={handleReportSubmit} className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-400 mb-1">Billing Month</label>
-                    <input type="month" required id="report_month_input" className="w-full p-2 border border-slate-200 rounded text-xs focus:outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-[10px] font-bold text-slate-400 mb-1">PDF File</label>
-                    <input type="file" required id="report_file_input" accept=".pdf" className="w-full text-xs" />
-                  </div>
-                </div>
-                <button type="submit" className="w-full py-2.5 bg-sail-dark hover:bg-slate-800 text-white font-bold rounded-xl text-xs cursor-pointer">
-                  Upload PDF Report
-                </button>
-              </form>
-            </div>
-            
-            {/* If completed, show certificate download link */}
-            {assignment.status === 'Completed' && (
-              <div className="md:col-span-2 p-6 bg-teal-50 border border-teal-200 rounded-2xl flex items-center justify-between">
-                <div>
-                  <h4 className="font-bold text-teal-800 text-sm">Congratulations! Internship Completed.</h4>
-                  <p className="text-xs text-teal-600 mt-1">Your certificate has been generated and approved by the SAIL training division.</p>
-                </div>
-                <a 
-                  href="/student/reports"
-                  className="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs shadow-md"
-                >
-                  Download Certificate PDF
+        {/* Modules Grid */}
+        <div className="grid md:grid-cols-2 gap-6">
+          {/* Module 1: Bank Details */}
+          {renderModuleCard({
+            title: "Bank Details",
+            description: "Submit/update your bank details for monthly stipend disbursement.",
+            isCardLocked: !isApproved,
+            lockedReason: "Your application is under review. Bank details can only be added after your application has been approved.",
+            tooltipText: "Complete your application and wait for Admin approval to access this section.",
+            activeContent: (
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-slate-600 font-semibold text-emerald-600">✓ Access Unlocked</span>
+                <a href="/student/bank" className="px-4 py-2 bg-sail-accent hover:bg-red-700 text-white rounded-lg text-xs font-bold transition-all shadow-sm">
+                  Go to Bank Details
                 </a>
               </div>
-            )}
+            )
+          })}
 
-          </div>
-        ) : (
-          hasActiveApp && app.status === 'Offer Accepted' && (
-            <div className="p-8 bg-slate-50 border border-slate-200 rounded-2xl text-center">
-              <p className="text-sm text-slate-600">
-                You have accepted the offer! The SAIL Administrator will match you to a Project and Guide shortly.
-              </p>
+          {/* Module 2: Daily Attendance */}
+          {renderModuleCard({
+            title: "Daily Attendance",
+            description: "Mark daily present or request leaves for your matched project duration.",
+            isCardLocked: !isApproved,
+            lockedReason: "Attendance will be enabled after your internship has been officially approved and assigned.",
+            tooltipText: "Available after internship approval and project allocation.",
+            activeContent: !assignment ? (
+              <p className="text-xs text-slate-500 italic">Awaiting project allocation to enable attendance marking.</p>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-[11px] text-slate-400">Marking logs your IP address and GPS coordinates.</p>
+                <div className="flex gap-3">
+                  <button onClick={() => handleMarkAttendance('Present')} className="flex-1 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs cursor-pointer transition-all">
+                    Mark Present
+                  </button>
+                  <button onClick={() => handleMarkAttendance('Leave')} className="flex-1 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl text-xs cursor-pointer transition-all">
+                    Request Leave
+                  </button>
+                </div>
+                <div className="mt-3 border-t border-slate-100 pt-3 flex justify-between text-[11px] text-slate-400">
+                  <p>Logged: <b>{attendance.length} days</b></p>
+                  <p>Period: <b>{assignment.start_date} to {assignment.end_date}</b></p>
+                </div>
+              </div>
+            )
+          })}
+
+          {/* Module 3: Daily Activity Log */}
+          {renderModuleCard({
+            title: "Daily Activity Log",
+            description: "Keep a record of your daily activities, tasks, and project updates.",
+            isCardLocked: !isApproved,
+            lockedReason: "Activity logging is available only after project allocation.",
+            tooltipText: "This feature will be enabled after project allocation.",
+            activeContent: !assignment ? (
+              <p className="text-xs text-slate-500 italic">Awaiting project allocation to enable activity logging.</p>
+            ) : (
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-slate-600 font-semibold text-emerald-600">✓ Daily Activity Log Active</span>
+                <span className="text-[11px] bg-indigo-50 border border-indigo-200 text-indigo-700 px-2.5 py-1 rounded-full font-bold">
+                  Active Logging
+                </span>
+              </div>
+            )
+          })}
+
+          {/* Module 4: Report Submission */}
+          {renderModuleCard({
+            title: "Report Submission",
+            description: "Submit monthly progress reports for your Guide and HRD approval.",
+            isCardLocked: !isApproved,
+            lockedReason: "You can submit reports only after your internship begins.",
+            tooltipText: "This feature will be enabled after your internship officially starts.",
+            activeContent: !assignment ? (
+              <p className="text-xs text-slate-500 italic">Awaiting project allocation to enable report submission.</p>
+            ) : (
+              <div className="space-y-4">
+                <form onSubmit={handleReportSubmit} className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-400 mb-1">Month</label>
+                      <input type="month" required id="report_month_input" className="w-full p-2 border border-slate-200 rounded text-xs focus:outline-none" />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-400 mb-1">PDF File</label>
+                      <input type="file" required id="report_file_input" accept=".pdf" className="w-full text-xs" />
+                    </div>
+                  </div>
+                  <button type="submit" className="w-full py-2 bg-sail-dark hover:bg-slate-800 text-white font-bold rounded-xl text-xs cursor-pointer transition-all">
+                    Upload PDF Report
+                  </button>
+                </form>
+              </div>
+            )
+          })}
+
+          {/* Module 5: Internship Assignment */}
+          {renderModuleCard({
+            title: "Internship Assignment",
+            description: "Your matched project, guide, and SAIL plant allocation details.",
+            isCardLocked: !isApproved,
+            lockedReason: "Allocation details will be displayed here once project matching is complete.",
+            tooltipText: "Internship assignment details are locked until approval.",
+            activeContent: !assignment ? (
+              <p className="text-xs text-slate-500 italic">Matching in progress by SAIL Administrator.</p>
+            ) : (
+              <div className="space-y-2 text-xs text-slate-600">
+                <div><p className="text-slate-400 text-[10px] uppercase font-bold">Matched Project</p><p className="font-bold text-slate-800">{assignment.project?.title}</p></div>
+                <div><p className="text-slate-400 text-[10px] uppercase font-bold">Project Guide</p><p className="font-bold text-slate-800">{assignment.guide?.user?.first_name} {assignment.guide?.user?.last_name}</p></div>
+                <div><p className="text-slate-400 text-[10px] uppercase font-bold">Plant / Unit</p><p className="font-bold text-slate-800">{assignment.plant?.name} ({assignment.unit?.name})</p></div>
+              </div>
+            )
+          })}
+
+          {/* If completed, show certificate download link */}
+          {assignment && assignment.status === 'Completed' && (
+            <div className="md:col-span-2 p-6 bg-teal-50 border border-teal-200 rounded-2xl flex items-center justify-between">
+              <div>
+                <h4 className="font-bold text-teal-800 text-sm">Congratulations! Internship Completed.</h4>
+                <p className="text-xs text-teal-600 mt-1">Your certificate has been generated and approved by the SAIL training division.</p>
+              </div>
+              <a 
+                href="/student/reports"
+                className="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold rounded-xl text-xs shadow-md"
+              >
+                Download Certificate PDF
+              </a>
             </div>
-          )
-        )}
+          )}
+        </div>
       </div>
     );
   };
