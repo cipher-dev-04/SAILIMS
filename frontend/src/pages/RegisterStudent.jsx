@@ -185,8 +185,8 @@ const RegisterStudent = () => {
 
       <div className="w-full max-w-2xl bg-white border border-[#E2E8F0] rounded-[20px] p-10 shadow-[0_15px_45px_rgba(15,23,42,0.04)] my-8 relative z-10 animate-fadeIn">
         <div className="text-center mb-10">
-          <div className="flex justify-center mb-6"><SailLogo size="lg" dark={false} /></div>
-          <h2 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">Join SAIL Internship Programme</h2>
+          <div className="flex justify-center mb-6"><SailLogo size="xl" dark={false} /></div>
+          <h2 className="text-3xl font-extrabold text-[#0F172A] tracking-tight">Student Registration Internship Programme</h2>
           <p className="text-sm text-[#64748B] mt-2 font-medium">Open to students from IIT, IIM, and Top 50 NIRF ranked institutions.</p>
         </div>
 
@@ -263,12 +263,12 @@ const RegisterStudent = () => {
               </div>
 
               {/* Reset password link */}
-              <div className="text-right">
+              {/* <div className="text-right">
                 <button type="button" onClick={() => setShowReset(true)}
                   className="text-xs font-semibold text-[#2563EB] hover:underline cursor-pointer">
                   Forgot password?
                 </button>
-              </div>
+              </div> */}
 
               <div className="pt-4 flex justify-end">
                 <button

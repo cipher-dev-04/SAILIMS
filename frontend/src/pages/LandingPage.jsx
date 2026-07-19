@@ -36,7 +36,7 @@ const LandingPage = () => {
       {/* Top Header / Navbar */}
       <header className="px-8 py-5 flex items-center justify-between border-b border-slate-800/80 bg-[#0F172A] sticky top-0 z-50 shadow-sm relative">
         <div className="flex items-center gap-3">
-          <SailLogo size="md" dark showText />
+          <SailLogo size="xl" dark showText />
         </div>
       </header>
 

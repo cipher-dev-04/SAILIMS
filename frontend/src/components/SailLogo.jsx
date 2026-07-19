@@ -10,15 +10,16 @@ import React from 'react';
  *   className — additional CSS classes on the wrapper
  */
 
-const imgHeights = { sm: 48, md: 64, lg: 80, xl: 120 };
+const imgHeights = { sm: 32, md: 44, lg: 56, xl: 140 };
 const textSizes  = {
   sm: { title: 'text-sm',   sub: 'text-[9px]'  },
   md: { title: 'text-base', sub: 'text-[10px]' },
   lg: { title: 'text-xl',   sub: 'text-xs'     },
   xl: { title: 'text-3xl',  sub: 'text-sm'     },
+  
 };
 
-const SailLogo = ({ size = '2xl', dark = false, showText = true, className = '' }) => {
+const SailLogo = ({ size = 'xl', dark = false, showText = true, className = '' }) => {
   const h  = imgHeights[size]  || imgHeights.md;
   const ts = textSizes[size]   || textSizes.md;
 
