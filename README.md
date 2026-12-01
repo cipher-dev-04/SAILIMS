@@ -157,14 +157,6 @@ python -m app.db_init
 uvicorn app.main:app --reload --port 8000
 ```
 
-**Default Admin Credentials** (created by `db_init.py`):
-| Role       | Email                    | Password      |
-|------------|--------------------------|---------------|
-| Admin MTI  | `admin.mti@sail.co.in`   | `AdminMTI@123`  |
-| Admin SDTD | `admin.sdtd@sail.co.in`  | `AdminSDTD@123` |
-
-📖 **API Docs**: http://localhost:8000/docs
-
 ---
 
 ### 3. Frontend Setup
@@ -181,43 +173,9 @@ npm run dev
 
 🌐 **Frontend**: http://localhost:5173
 
----
-
-## 🔐 Environment Variables (`backend/.env`)
-
-```env
-PROJECT_NAME=SAIL Internship Management System
-DATABASE_URL=mysql+pymysql://root:password@localhost:3306/sail_ims
-SECRET_KEY=your-very-long-secret-key-here
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=60
-REFRESH_TOKEN_EXPIRE_DAYS=7
-UPLOAD_DIR=./storage
-ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
-```
 
 ---
 
-## 📋 Key API Endpoints
-
-| Method | Endpoint                               | Description                  |
-|--------|----------------------------------------|------------------------------|
-| POST   | `/api/v1/auth/login`                   | User login (OAuth2 form)     |
-| POST   | `/api/v1/auth/register/student`        | Register student             |
-| POST   | `/api/v1/auth/register/college`        | Register college             |
-| GET    | `/api/v1/applications`                 | List applications (role-filtered) |
-| POST   | `/api/v1/applications`                 | Create application draft     |
-| POST   | `/api/v1/applications/{id}/submit`     | Submit with documents        |
-| POST   | `/api/v1/applications/{id}/offer/generate` | Generate PDF offer letter |
-| POST   | `/api/v1/interviews`                   | Schedule interview           |
-| POST   | `/api/v1/interviews/{id}/score`        | Submit interview score       |
-| POST   | `/api/v1/assignments`                  | Create assignment            |
-| POST   | `/api/v1/attendance`                   | Mark daily attendance        |
-| POST   | `/api/v1/reports`                      | Submit monthly report        |
-| POST   | `/api/v1/payments/{id}/forward`        | HRD forwards stipend         |
-| POST   | `/api/v1/certificates`                 | Generate internship certificate |
-
----
 
 ## 📜 License
 Internal use only — Steel Authority of India Limited (SAIL)
